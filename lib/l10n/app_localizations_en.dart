@@ -7247,6 +7247,35 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set a one-time or weekly repeating alarm in the phone\'s Clock app with your confirmation. Android only.';
 
   @override
+  String get assistantEditLocalToolSmsTitle => 'SMS';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      'Read the inbox or send a text message with your confirmation. Android only.';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => 'Files';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      'List, read, write and manage shared storage files with your confirmation. Android only.';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle => 'Installed Apps';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      'List installed applications on this device. Android only.';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      'SMS permission is not granted. Allow it in system settings; on Android 13+ you may also need to allow restricted settings for Kelivo.';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      'All files access is not granted. Allow it in system settings so Kelivo can manage shared storage.';
+
+  @override
   String get assistantEditLocalToolLocationTitle => 'Current Location';
 
   @override

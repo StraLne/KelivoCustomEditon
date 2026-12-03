@@ -965,5 +965,139 @@ void main() {
       expect(received?.method, 'setAlarm');
       expect(jsonDecode(received!.arguments as String), args);
     });
+
+    test('sms, files and installed apps are Android only', () {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const tools = [
+        LocalToolNames.sms,
+        LocalToolNames.files,
+        LocalToolNames.installedApps,
+      ];
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      for (final tool in tools) {
+        expect(LocalToolsService.isAvailableOnThisPlatform(tool), isTrue);
+      }
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      for (final tool in tools) {
+        expect(LocalToolsService.isAvailableOnThisPlatform(tool), isFalse);
+      }
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      for (final tool in tools) {
+        expect(LocalToolsService.isAvailableOnThisPlatform(tool), isFalse);
+      }
+    });
+
+    test('new tool schemas expose their actions and required fields', () {
+      final sms = LocalToolsService.definitionFor(LocalToolNames.sms);
+      final smsParams = (sms['function'] as Map)['parameters'] as Map;
+      final smsProps = smsParams['properties'] as Map;
+      expect(smsParams['required'], ['action']);
+      expect((smsProps['action'] as Map)['enum'], ['read', 'send']);
+
+      final files = LocalToolsService.definitionFor(LocalToolNames.files);
+      final fileParams = (files['function'] as Map)['parameters'] as Map;
+      final fileProps = fileParams['properties'] as Map;
+      expect(fileParams['required'], ['action', 'path']);
+      expect((fileProps['action'] as Map)['enum'], [
+        'list',
+        'read',
+        'write',
+        'mkdir',
+        'copy',
+        'move',
+        'delete',
+      ]);
+
+      final apps = LocalToolsService.definitionFor(
+        LocalToolNames.installedApps,
+      );
+      final appParams = (apps['function'] as Map)['parameters'] as Map;
+      expect(appParams.containsKey('required'), isFalse);
+      expect((appParams['properties'] as Map).keys, contains('query'));
+      expect((appParams['properties'] as Map).keys, contains('limit'));
+    });
+
+    test('sms and files require approval, installed apps does not', () {
+      expect(LocalToolNames.requiresUserApproval, contains(LocalToolNames.sms));
+      expect(
+        LocalToolNames.requiresUserApproval,
+        contains(LocalToolNames.files),
+      );
+      expect(
+        LocalToolNames.requiresUserApproval,
+        isNot(contains(LocalToolNames.installedApps)),
+      );
+    });
+
+    test('new tools forward arguments to the Android channel', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      const channel = MethodChannel('app.device_tools');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+        messenger.setMockMethodCallHandler(channel, null);
+      });
+
+      MethodCall? received;
+      const payload = '{"ok":true}';
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        received = call;
+        return payload;
+      });
+
+      const assistant = Assistant(
+        id: 'a1',
+        name: 'Assistant',
+        localToolIds: [
+          LocalToolNames.sms,
+          LocalToolNames.files,
+          LocalToolNames.installedApps,
+        ],
+      );
+
+      const smsArgs = {
+        'action': 'send',
+        'to': ['10086'],
+        'body': 'Hello',
+      };
+      expect(
+        await LocalToolsService.tryHandleToolCall(
+          LocalToolNames.sms,
+          smsArgs,
+          assistant,
+        ),
+        payload,
+      );
+      expect(received?.method, 'smsTool');
+      expect(jsonDecode(received!.arguments as String), smsArgs);
+
+      const filesArgs = {'action': 'list', 'path': 'Download'};
+      expect(
+        await LocalToolsService.tryHandleToolCall(
+          LocalToolNames.files,
+          filesArgs,
+          assistant,
+        ),
+        payload,
+      );
+      expect(received?.method, 'filesTool');
+      expect(jsonDecode(received!.arguments as String), filesArgs);
+
+      const appArgs = {'query': 'kel', 'limit': 10};
+      expect(
+        await LocalToolsService.tryHandleToolCall(
+          LocalToolNames.installedApps,
+          appArgs,
+          assistant,
+        ),
+        payload,
+      );
+      expect(received?.method, 'installedAppsTool');
+      expect(jsonDecode(received!.arguments as String), appArgs);
+    });
   });
 }

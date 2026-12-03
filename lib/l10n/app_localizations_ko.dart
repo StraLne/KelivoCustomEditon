@@ -7057,6 +7057,35 @@ class AppLocalizationsKo extends AppLocalizations {
       '확인 후 이 기기의 시계 앱에서 일회성 또는 매주 반복 알람을 설정합니다. Android 전용.';
 
   @override
+  String get assistantEditLocalToolSmsTitle => 'SMS';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      '확인 후 받은편지함을 읽거나 문자를 보냅니다. Android 전용.';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => '파일';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      '확인 후 공유 저장소의 파일을 나열, 읽기, 쓰기, 관리합니다. Android 전용.';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle => '설치된 앱';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      '이 기기에 설치된 앱을 나열합니다. Android 전용.';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      'SMS 권한이 없습니다. 시스템 설정에서 허용하세요. Android 13+에서는 Kelivo의 제한된 설정도 허용해야 할 수 있습니다.';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      '모든 파일 액세스 권한이 없습니다. Kelivo가 공유 저장소를 관리하려면 시스템 설정에서 허용하세요.';
+
+  @override
   String get assistantEditLocalToolLocationTitle => '현재 위치';
 
   @override

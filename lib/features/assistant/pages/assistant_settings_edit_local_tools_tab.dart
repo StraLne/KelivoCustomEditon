@@ -45,6 +45,11 @@ class _LocalToolsTab extends StatelessWidget {
     final alarmEnabled = assistant.localToolIds.contains(
       LocalToolNames.alarmSet,
     );
+    final smsEnabled = assistant.localToolIds.contains(LocalToolNames.sms);
+    final filesEnabled = assistant.localToolIds.contains(LocalToolNames.files);
+    final installedAppsEnabled = assistant.localToolIds.contains(
+      LocalToolNames.installedApps,
+    );
     final locationEnabled = assistant.localToolIds.contains(
       LocalToolNames.currentLocation,
     );
@@ -197,6 +202,37 @@ class _LocalToolsTab extends StatelessWidget {
                 enabled: alarmEnabled,
                 onChanged: (value) =>
                     toggleTool(LocalToolNames.alarmSet, value),
+              ),
+            ],
+            if (DeviceLocalTools.smsSupported) ...[
+              _iosDivider(context),
+              _LocalToolRow(
+                icon: Lucide.MessageSquareText,
+                title: l10n.assistantEditLocalToolSmsTitle,
+                subtitle: l10n.assistantEditLocalToolSmsSubtitle,
+                enabled: smsEnabled,
+                onChanged: (value) => toggleTool(LocalToolNames.sms, value),
+              ),
+            ],
+            if (DeviceLocalTools.filesSupported) ...[
+              _iosDivider(context),
+              _LocalToolRow(
+                icon: Lucide.FolderCog,
+                title: l10n.assistantEditLocalToolFilesTitle,
+                subtitle: l10n.assistantEditLocalToolFilesSubtitle,
+                enabled: filesEnabled,
+                onChanged: (value) => toggleTool(LocalToolNames.files, value),
+              ),
+            ],
+            if (DeviceLocalTools.installedAppsSupported) ...[
+              _iosDivider(context),
+              _LocalToolRow(
+                icon: Lucide.Package,
+                title: l10n.assistantEditLocalToolInstalledAppsTitle,
+                subtitle: l10n.assistantEditLocalToolInstalledAppsSubtitle,
+                enabled: installedAppsEnabled,
+                onChanged: (value) =>
+                    toggleTool(LocalToolNames.installedApps, value),
               ),
             ],
             if (DeviceLocalTools.locationSupported) ...[

@@ -7359,6 +7359,36 @@ class AppLocalizationsRu extends AppLocalizations {
       'Установка одноразового или еженедельного будильника в приложении часов после вашего подтверждения. Только Android.';
 
   @override
+  String get assistantEditLocalToolSmsTitle => 'SMS';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      'Чтение входящих или отправка сообщений после вашего подтверждения. Только Android.';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => 'Файлы';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      'Просмотр, чтение, запись и управление файлами общего хранилища после вашего подтверждения. Только Android.';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle =>
+      'Установленные приложения';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      'Список приложений, установленных на устройстве. Только Android.';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      'Разрешение на SMS не предоставлено. Разрешите его в настройках системы; на Android 13+ может также потребоваться разрешить ограниченные настройки для Kelivo.';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      'Нет доступа ко всем файлам. Разрешите его в настройках системы, чтобы Kelivo мог управлять общим хранилищем.';
+
+  @override
   String get assistantEditLocalToolLocationTitle => 'Текущее местоположение';
 
   @override

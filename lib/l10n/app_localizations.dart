@@ -13057,6 +13057,54 @@ abstract class AppLocalizations {
   /// **'Set a one-time or weekly repeating alarm in the phone\'s Clock app with your confirmation. Android only.'**
   String get assistantEditLocalToolAlarmSetSubtitle;
 
+  /// Title of the SMS local tool row in local tools settings; also the tool's display name in chat.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get assistantEditLocalToolSmsTitle;
+
+  /// Subtitle under the SMS tool row noting it reads the inbox or sends messages after user confirmation and is Android only.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the inbox or send a text message with your confirmation. Android only.'**
+  String get assistantEditLocalToolSmsSubtitle;
+
+  /// Title of the Files local tool row in local tools settings; also the tool's display name in chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get assistantEditLocalToolFilesTitle;
+
+  /// Subtitle under the Files tool row noting it lists, reads, writes and manages shared storage files after user confirmation and is Android only.
+  ///
+  /// In en, this message translates to:
+  /// **'List, read, write and manage shared storage files with your confirmation. Android only.'**
+  String get assistantEditLocalToolFilesSubtitle;
+
+  /// Title of the Installed Apps local tool row in local tools settings; also the tool's display name in chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed Apps'**
+  String get assistantEditLocalToolInstalledAppsTitle;
+
+  /// Subtitle under the Installed Apps tool row noting it lists installed applications and is Android only.
+  ///
+  /// In en, this message translates to:
+  /// **'List installed applications on this device. Android only.'**
+  String get assistantEditLocalToolInstalledAppsSubtitle;
+
+  /// Warning shown when SMS permissions are denied while enabling the SMS tool; tells the user to allow them in system settings and possibly allow restricted settings on Android 13+.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS permission is not granted. Allow it in system settings; on Android 13+ you may also need to allow restricted settings for Kelivo.'**
+  String get assistantEditLocalToolSmsPermissionSettingsMessage;
+
+  /// Warning shown when All files access is denied while enabling the Files tool; tells the user to grant it in system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'All files access is not granted. Allow it in system settings so Kelivo can manage shared storage.'**
+  String get assistantEditLocalToolFilesPermissionSettingsMessage;
+
   /// Title of the Current Location local tool row in local tools settings; also the tool's display name in chat.
   ///
   /// In en, this message translates to:

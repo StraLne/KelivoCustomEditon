@@ -149,6 +149,51 @@ Future<void> setLocalToolEnabled(
     return;
   }
 
+  if (toolId == LocalToolNames.sms && DeviceLocalTools.smsSupported) {
+    final granted = await DeviceLocalTools.hasSmsPermission();
+    if (!granted) {
+      final requested = await DeviceLocalTools.requestSmsPermission();
+      if (!requested) {
+        if (context.mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          showAppSnackBar(
+            context,
+            message: l10n.assistantEditLocalToolSmsPermissionSettingsMessage,
+            type: NotificationType.warning,
+            duration: const Duration(seconds: 8),
+            actionLabel: l10n.hotkeyOpenSettings,
+            onAction: () => unawaited(DeviceLocalTools.openAppSettings()),
+          );
+        }
+        return;
+      }
+    }
+    await write(true);
+    return;
+  }
+
+  if (toolId == LocalToolNames.files && DeviceLocalTools.filesSupported) {
+    final granted = await DeviceLocalTools.hasFileAccess();
+    if (!granted) {
+      await DeviceLocalTools.openFileAccessSettings();
+      if (context.mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        showAppSnackBar(
+          context,
+          message: l10n.assistantEditLocalToolFilesPermissionSettingsMessage,
+          type: NotificationType.warning,
+          duration: const Duration(seconds: 8),
+          actionLabel: l10n.hotkeyOpenSettings,
+          onAction: () => unawaited(DeviceLocalTools.openFileAccessSettings()),
+        );
+      }
+    }
+    // Keep the user's intent even while they grant access in Settings; the
+    // tool itself still checks All files access on every call.
+    await write(true);
+    return;
+  }
+
   if (toolId == LocalToolNames.currentLocation &&
       DeviceLocalTools.locationSupported) {
     final granted = await DeviceLocalTools.hasLocationPermission();

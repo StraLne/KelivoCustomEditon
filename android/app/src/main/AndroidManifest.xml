@@ -24,6 +24,14 @@
      <uses-permission android:name="android.permission.WRITE_CALENDAR" />
      <!-- Assistant local tools: set alarms through the system Clock app. -->
      <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+     <!-- Assistant local tools: read and send SMS. -->
+     <uses-permission android:name="android.permission.READ_SMS" />
+     <uses-permission android:name="android.permission.SEND_SMS" />
+     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+     <!-- Assistant local tools: list all installed applications. -->
+     <uses-permission
+         android:name="android.permission.QUERY_ALL_PACKAGES"
+         tools:ignore="QueryAllPackagesPermission" />
      <!-- Assistant local tools: one-shot foreground location -->
      <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
      <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

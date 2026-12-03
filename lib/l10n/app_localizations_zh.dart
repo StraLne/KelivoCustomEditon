@@ -6932,6 +6932,35 @@ class AppLocalizationsZh extends AppLocalizations {
       '在你确认后通过本机时钟应用设置一次性或每周重复闹钟，仅支持 Android。';
 
   @override
+  String get assistantEditLocalToolSmsTitle => '短信';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      '在你确认后读取收件箱或发送短信，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => '文件管理';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      '在你确认后列出、读取、写入和管理共享存储中的文件，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle => '已安装应用';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      '列出本设备已安装的应用，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      '短信权限未授予。请在系统设置中允许；Android 13+ 可能还需要在应用信息里允许受限设置。';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      '未授予“所有文件访问”。请在系统设置中允许，Kelivo 才能管理共享存储。';
+
+  @override
   String get assistantEditLocalToolLocationTitle => '当前位置';
 
   @override
@@ -24900,6 +24929,35 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolAlarmSetSubtitle =>
       '在你确认后通过本机时钟应用设置一次性或每周重复闹钟，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolSmsTitle => '短信';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      '在你确认后读取收件箱或发送短信，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => '文件管理';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      '在你确认后列出、读取、写入和管理共享存储中的文件，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle => '已安装应用';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      '列出本设备已安装的应用，仅支持 Android。';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      '短信权限未授予。请在系统设置中允许；Android 13+ 可能还需要在应用信息里允许受限设置。';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      '未授予“所有文件访问”。请在系统设置中允许，Kelivo 才能管理共享存储。';
 
   @override
   String get assistantEditLocalToolLocationTitle => '当前位置';
@@ -42886,6 +42944,35 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get assistantEditLocalToolAlarmSetSubtitle =>
       '在你確認後透過本裝置的時鐘應用程式設定一次性或每週重複鬧鐘，僅支援 Android。';
+
+  @override
+  String get assistantEditLocalToolSmsTitle => '簡訊';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      '在你確認後讀取收件匣或傳送簡訊，僅支援 Android。';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => '檔案管理';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      '在你確認後列出、讀取、寫入和管理共享儲存空間中的檔案，僅支援 Android。';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle => '已安裝應用';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      '列出本裝置已安裝的應用程式，僅支援 Android。';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      '簡訊權限未授予。請在系統設定中允許；Android 13+ 可能還需要在應用程式資訊中允許受限設定。';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      '未授予「所有檔案存取」。請在系統設定中允許，Kelivo 才能管理共享儲存空間。';
 
   @override
   String get assistantEditLocalToolLocationTitle => '目前位置';

@@ -170,6 +170,9 @@ class Lucide {
   static const IconData CalendarPlus = lucide.LucideIcons.calendarPlus;
   static const IconData CalendarX = lucide.LucideIcons.calendarX;
   static const IconData AlarmClock = lucide.LucideIcons.alarmClock;
+  static const IconData MessageSquareText =
+      lucide.LucideIcons.messageSquareText;
+  static const IconData FolderCog = lucide.LucideIcons.folderCog;
   static const IconData Hourglass = lucide.LucideIcons.hourglass;
   static const IconData Smartphone = lucide.LucideIcons.smartphone;
   static const IconData ImageOff = lucide.LucideIcons.imageOff;

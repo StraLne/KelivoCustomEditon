@@ -7312,6 +7312,35 @@ class AppLocalizationsTr extends AppLocalizations {
       'Onayınızla bu cihazın saat uygulamasında tek seferlik veya haftalık tekrarlanan alarm kurar. Yalnızca Android.';
 
   @override
+  String get assistantEditLocalToolSmsTitle => 'SMS';
+
+  @override
+  String get assistantEditLocalToolSmsSubtitle =>
+      'Onayınızla gelen kutusunu okuyun veya mesaj gönderin. Yalnızca Android.';
+
+  @override
+  String get assistantEditLocalToolFilesTitle => 'Dosyalar';
+
+  @override
+  String get assistantEditLocalToolFilesSubtitle =>
+      'Onayınızla paylaşılan depolama dosyalarını listeleyin, okuyun, yazın ve yönetin. Yalnızca Android.';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsTitle => 'Yüklü Uygulamalar';
+
+  @override
+  String get assistantEditLocalToolInstalledAppsSubtitle =>
+      'Bu cihazda yüklü uygulamaları listeleyin. Yalnızca Android.';
+
+  @override
+  String get assistantEditLocalToolSmsPermissionSettingsMessage =>
+      'SMS izni verilmedi. Sistem ayarlarından izin verin; Android 13+ üzerinde Kelivo için kısıtlı ayarlara da izin vermeniz gerekebilir.';
+
+  @override
+  String get assistantEditLocalToolFilesPermissionSettingsMessage =>
+      'Tüm dosyalara erişim izni verilmedi. Kelivo\'nun paylaşılan depolamayı yönetebilmesi için sistem ayarlarından izin verin.';
+
+  @override
   String get assistantEditLocalToolLocationTitle => 'Mevcut Konum';
 
   @override

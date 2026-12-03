@@ -36,6 +36,12 @@ IconData localToolIcon(String id) {
       return Lucide.CalendarX;
     case LocalToolNames.alarmSet:
       return Lucide.AlarmClock;
+    case LocalToolNames.sms:
+      return Lucide.MessageSquareText;
+    case LocalToolNames.files:
+      return Lucide.FolderCog;
+    case LocalToolNames.installedApps:
+      return Lucide.Package;
     case LocalToolNames.currentLocation:
       return Lucide.MapPin;
     case LocalToolNames.phoneControl:
@@ -81,6 +87,12 @@ String localToolTitle(AppLocalizations l10n, String id) {
       return l10n.assistantEditLocalToolCalendarModifyTitle;
     case LocalToolNames.alarmSet:
       return l10n.assistantEditLocalToolAlarmSetTitle;
+    case LocalToolNames.sms:
+      return l10n.assistantEditLocalToolSmsTitle;
+    case LocalToolNames.files:
+      return l10n.assistantEditLocalToolFilesTitle;
+    case LocalToolNames.installedApps:
+      return l10n.assistantEditLocalToolInstalledAppsTitle;
     case LocalToolNames.currentLocation:
       return l10n.assistantEditLocalToolLocationTitle;
     case LocalToolNames.phoneControl:

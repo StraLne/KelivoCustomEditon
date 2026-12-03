@@ -13,12 +13,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.Settings
+import android.provider.Telephony
+import android.telephony.SmsManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.BinaryMessenger
@@ -30,6 +34,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.io.File
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.concurrent.Executors
@@ -55,18 +60,22 @@ class DeviceLocalToolsHandler(private val context: Context) {
         pendingCalendarPermissionCallback = null
         pendingLocationPermissionCallback?.invoke(false, false)
         pendingLocationPermissionCallback = null
+        pendingSmsPermissionCallback?.invoke(false)
+        pendingSmsPermissionCallback = null
     }
 
     companion object {
         const val CHANNEL_NAME = "app.device_tools"
         const val CALENDAR_PERMISSION_REQUEST_CODE = 4201
         const val LOCATION_PERMISSION_REQUEST_CODE = 4202
+        const val SMS_PERMISSION_REQUEST_CODE = 4203
     }
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingCalendarPermissionCallback: ((Boolean) -> Unit)? = null
     private var pendingLocationPermissionCallback: ((Boolean, Boolean) -> Unit)? = null
+    private var pendingSmsPermissionCallback: ((Boolean) -> Unit)? = null
     private val locationHandler = LocationToolHandler(context)
 
     fun configure(messenger: BinaryMessenger) {
@@ -149,6 +158,16 @@ class DeviceLocalToolsHandler(private val context: Context) {
                     result,
                 ) { runAsync(result) { modifyCalendarEvent(JSONObject(argsJson)) } }
                 "setAlarm" -> handleSetAlarm(argsJson, result)
+                "hasSmsPermission" -> result.success(hasSmsPermission())
+                "requestSmsPermission" -> requestSmsPermission(result)
+                "hasFileAccess" -> result.success(hasFileAccess())
+                "openFileAccessSettings" -> {
+                    openFileAccessSettings()
+                    result.success(null)
+                }
+                "smsTool" -> handleSmsTool(argsJson, result)
+                "filesTool" -> handleFilesTool(argsJson, result)
+                "installedAppsTool" -> handleInstalledAppsTool(argsJson, result)
                 else -> result.notImplemented()
             }
         }
@@ -172,6 +191,14 @@ class DeviceLocalToolsHandler(private val context: Context) {
             callback?.invoke(granted, permanentlyDenied)
             return true
         }
+        if (requestCode == SMS_PERMISSION_REQUEST_CODE) {
+            val callback = pendingSmsPermissionCallback
+            pendingSmsPermissionCallback = null
+            val granted = grantResults.isNotEmpty() &&
+                grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            callback?.invoke(granted)
+            return true
+        }
         if (requestCode != CALENDAR_PERMISSION_REQUEST_CODE) return false
         val callback = pendingCalendarPermissionCallback ?: return true
         pendingCalendarPermissionCallback = null
@@ -184,6 +211,8 @@ class DeviceLocalToolsHandler(private val context: Context) {
         locationHandler.dispose()
         pendingLocationPermissionCallback?.invoke(false, false)
         pendingLocationPermissionCallback = null
+        pendingSmsPermissionCallback?.invoke(false)
+        pendingSmsPermissionCallback = null
     }
 
     // ---------------------------------------------------------------------
@@ -1936,6 +1965,381 @@ private fun nextOccurrenceAfter(eventId: Long, afterMs: Long): Long? {
                 )
             }
         }
+
+    // ---------------------------------------------------------------------
+    // SMS
+    // ---------------------------------------------------------------------
+
+    private fun hasSmsPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
+            PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun requestSmsPermission(result: MethodChannel.Result) {
+        if (hasSmsPermission()) {
+            result.success(true)
+            return
+        }
+        if (pendingSmsPermissionCallback != null ||
+            pendingCalendarPermissionCallback != null ||
+            pendingLocationPermissionCallback != null
+        ) {
+            result.success(false)
+            return
+        }
+        if (attachedActivity == null) {
+            result.success(false)
+            return
+        }
+        pendingSmsPermissionCallback = { granted -> result.success(granted) }
+        ActivityCompat.requestPermissions(
+            activity,
+            arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS),
+            SMS_PERMISSION_REQUEST_CODE,
+        )
+    }
+
+    private fun handleSmsTool(argsJson: String, result: MethodChannel.Result) {
+        val params = runCatching { JSONObject(argsJson) }.getOrElse {
+            result.success(errorPayload("INVALID_ARGS", "Invalid SMS arguments."))
+            return
+        }
+        val action = params.optString("action").trim().lowercase()
+        if (action != "read" && action != "send") {
+            result.success(errorPayload("INVALID_ARGS", "'action' must be 'read' or 'send'."))
+            return
+        }
+        if (!hasSmsPermission()) {
+            result.success(
+                errorPayload(
+                    "NO_PERMISSION",
+                    "SMS permissions are not granted. Allow them in system settings; " +
+                        "on Android 13+ allow restricted settings for Kelivo if needed.",
+                ),
+            )
+            return
+        }
+        runAsync(result) {
+            if (action == "read") readSms(params) else sendSms(params)
+        }
+    }
+
+    private fun readSms(params: JSONObject): String {
+        val limit = SmsToolParser.parseReadLimit(params.opt("limit"))
+        val address = params.optString("address").trim().takeIf { it.isNotEmpty() }
+        val query = params.optString("query").trim().takeIf { it.isNotEmpty() }
+        val projection = arrayOf(
+            Telephony.Sms._ID,
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
+            Telephony.Sms.READ,
+        )
+        val selectionParts = mutableListOf<String>()
+        val selectionArgs = mutableListOf<String>()
+        if (address != null) {
+            selectionParts.add("${Telephony.Sms.ADDRESS} = ?")
+            selectionArgs.add(address)
+        }
+        if (query != null) {
+            selectionParts.add("${Telephony.Sms.BODY} LIKE ? ESCAPE '\\'")
+            selectionArgs.add("%${escapeLike(query)}%")
+        }
+        val selection = selectionParts.takeIf { it.isNotEmpty() }?.joinToString(" AND ")
+        val messages = JSONArray()
+        try {
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                projection,
+                selection,
+                selectionArgs.takeIf { it.isNotEmpty() }?.toTypedArray(),
+                "${Telephony.Sms.DATE} DESC",
+            )?.use { cursor ->
+                while (cursor.moveToNext() && messages.length() < limit) {
+                    val date = cursor.getLong(3)
+                    messages.put(
+                        JSONObject()
+                            .put("id", cursor.getLong(0))
+                            .put("address", cursor.getString(1) ?: "")
+                            .put("body", cursor.getString(2) ?: "")
+                            .put(
+                                "date",
+                                Instant.ofEpochMilli(date)
+                                    .atZone(ZoneId.systemDefault())
+                                    .withNano(0)
+                                    .toString(),
+                            )
+                            .put("read", cursor.getInt(4) == 1),
+                    )
+                }
+            }
+        } catch (e: SecurityException) {
+            return errorPayload(
+                "NO_PERMISSION",
+                "SMS permission was revoked. Allow it in system settings and try again.",
+            )
+        } catch (e: Exception) {
+            return errorPayload(
+                "READ_FAILED",
+                e.message ?: "Could not read the SMS inbox.",
+            )
+        }
+        return JSONObject()
+            .put("count", messages.length())
+            .put("messages", messages)
+            .toString()
+    }
+
+    private fun sendSms(params: JSONObject): String {
+        val recipients: Any? = when (val raw = params.opt("to")) {
+            is JSONArray -> (0 until raw.length()).map { raw.opt(it) }
+            else -> raw
+        }
+        val parsed = SmsToolParser.parseSend(recipients, params.opt("body"))
+        if (parsed is SmsParseResult.Failure) {
+            return errorPayload(parsed.code, parsed.message)
+        }
+        val request = (parsed as SmsParseResult.Success).request
+        val smsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(SmsManager::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            SmsManager.getDefault()
+        } ?: return errorPayload("SMS_UNAVAILABLE", "SMS service is unavailable.")
+
+        val results = JSONArray()
+        var dispatched = 0
+        for (recipient in request.recipients) {
+            try {
+                val parts = smsManager.divideMessage(request.body)
+                if (parts.size > 1) {
+                    smsManager.sendMultipartTextMessage(
+                        recipient,
+                        null,
+                        parts,
+                        null,
+                        null,
+                    )
+                } else {
+                    smsManager.sendTextMessage(recipient, null, request.body, null, null)
+                }
+                dispatched++
+                results.put(JSONObject().put("to", recipient).put("dispatched", true))
+            } catch (e: Exception) {
+                results.put(
+                    JSONObject()
+                        .put("to", recipient)
+                        .put("dispatched", false)
+                        .put("error", e.message ?: "send_failed"),
+                )
+            }
+        }
+        return JSONObject()
+            .put("dispatched", dispatched)
+            .put("count", request.recipients.size)
+            .put("results", results)
+            .put(
+                "note",
+                "SMS dispatch requested. Android does not guarantee delivery; " +
+                    "check the Messages app for failures.",
+            )
+            .toString()
+    }
+
+    private fun escapeLike(value: String): String =
+        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+    // ---------------------------------------------------------------------
+    // Files
+    // ---------------------------------------------------------------------
+
+    private fun hasFileAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+
+    private fun openFileAccessSettings() {
+        val activity = attachedActivity ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                activity.startActivity(
+                    Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                        .setData(Uri.fromParts("package", context.packageName, null)),
+                )
+            } else {
+                activity.startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    ),
+                )
+            }
+        } catch (_: ActivityNotFoundException) {
+            runCatching {
+                activity.startActivity(
+                    Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                )
+            }
+        } catch (_: Exception) {
+            // The settings page is unavailable; the tool still reports NO_PERMISSION.
+        }
+    }
+
+    private fun handleFilesTool(argsJson: String, result: MethodChannel.Result) {
+        val params = runCatching { JSONObject(argsJson) }.getOrElse {
+            result.success(errorPayload("INVALID_ARGS", "Invalid file arguments."))
+            return
+        }
+        if (!hasFileAccess()) {
+            result.success(
+                errorPayload(
+                    "NO_PERMISSION",
+                    "All files access is not granted. Allow it in system settings for Kelivo.",
+                ),
+            )
+            return
+        }
+        val action = params.optString("action").trim().lowercase()
+        if (action !in setOf(
+                "list",
+                "read",
+                "write",
+                "mkdir",
+                "copy",
+                "move",
+                "delete",
+            )
+        ) {
+            result.success(errorPayload("INVALID_ARGS", "Unknown file action."))
+            return
+        }
+        runAsync(result) { executeFileAction(action, params) }
+    }
+
+    private fun executeFileAction(action: String, params: JSONObject): String {
+        val root = Environment.getExternalStorageDirectory()
+        return try {
+            val file = FilesTool.resolve(params.optString("path"), root)
+            when (action) {
+                "list" -> {
+                    val (entries, truncated) = FilesTool.list(
+                        file,
+                        FilesTool.parseLimit(params.opt("limit")),
+                    )
+                    val array = JSONArray()
+                    for (entry in entries) array.put(fileEntry(entry))
+                    JSONObject()
+                        .put("path", file.path)
+                        .put("count", entries.size)
+                        .put("truncated", truncated)
+                        .put("entries", array)
+                        .toString()
+                }
+                "read" -> {
+                    val (text, truncated) = FilesTool.readText(file)
+                    JSONObject()
+                        .put("path", file.path)
+                        .put("size", file.length())
+                        .put("truncated", truncated)
+                        .put("text", text)
+                        .toString()
+                }
+                "write" -> {
+                    if (!params.has("content")) {
+                        return errorPayload("INVALID_ARGS", "'content' is required.")
+                    }
+                    val created = FilesTool.writeText(
+                        file,
+                        params.optString("content"),
+                        params.optBoolean("overwrite", false),
+                    )
+                    JSONObject()
+                        .put("path", file.path)
+                        .put("size", file.length())
+                        .put("created", created)
+                        .toString()
+                }
+                "mkdir" -> {
+                    val created = FilesTool.mkdir(
+                        file,
+                        params.optBoolean("recursive", false),
+                    )
+                    JSONObject()
+                        .put("path", file.path)
+                        .put("created", created)
+                        .toString()
+                }
+                "copy", "move" -> {
+                    val destinationRaw = params.optString("destination").trim()
+                    if (destinationRaw.isEmpty()) {
+                        return errorPayload(
+                            "INVALID_ARGS",
+                            "'destination' is required.",
+                        )
+                    }
+                    val destination = FilesTool.resolve(destinationRaw, root)
+                    val overwrite = params.optBoolean("overwrite", false)
+                    if (action == "copy") {
+                        FilesTool.copy(file, destination, overwrite)
+                    } else {
+                        FilesTool.move(file, destination, overwrite)
+                    }
+                    JSONObject()
+                        .put("source", file.path)
+                        .put("destination", destination.path)
+                        .put("action", action)
+                        .toString()
+                }
+                "delete" -> {
+                    val rootCanonical = runCatching { root.canonicalFile }.getOrNull()
+                    val androidDirectory = rootCanonical?.let {
+                        runCatching { File(it, "Android").canonicalFile }.getOrNull()
+                    }
+                    if ((rootCanonical != null &&
+                            file.canonicalPath == rootCanonical.path) ||
+                        (androidDirectory != null &&
+                            file.canonicalPath == androidDirectory.path)
+                    ) {
+                        return errorPayload(
+                            "INVALID_ARGS",
+                            "Refusing to delete the shared root or the Android directory.",
+                        )
+                    }
+                    FilesTool.delete(file, params.optBoolean("recursive", false))
+                    JSONObject()
+                        .put("path", file.path)
+                        .put("deleted", true)
+                        .toString()
+                }
+                else -> errorPayload("INVALID_ARGS", "Unknown file action.")
+            }
+        } catch (e: FilesToolException) {
+            errorPayload(e.code, e.message)
+        }
+    }
+
+    private fun fileEntry(file: File): JSONObject = JSONObject()
+        .put("name", file.name)
+        .put("path", file.path)
+        .put("is_dir", file.isDirectory)
+        .put("size", file.length())
+        .put(
+            "modified",
+            Instant.ofEpochMilli(file.lastModified())
+                .atZone(ZoneId.systemDefault())
+                .withNano(0)
+                .toString(),
+        )
+
+    private fun handleInstalledAppsTool(arguments: String, result: MethodChannel.Result) {
+        runAsync(result) { InstalledAppsTool.list(context, arguments) }
+    }
 
     /**
      * 提醒偏移(事件开始前多少分钟). 兼容数组、单个数字/字符串; 负值按绝对值处理,

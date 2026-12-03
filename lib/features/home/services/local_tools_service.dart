@@ -26,6 +26,9 @@ class LocalToolNames {
   static const String calendarCreate = 'calendar_create';
   static const String calendarModify = 'calendar_modify';
   static const String alarmSet = 'alarm_set';
+  static const String sms = 'sms';
+  static const String files = 'files';
+  static const String installedApps = 'installed_apps';
   static const String currentLocation = 'get_current_location';
   static const String phoneControl = 'phone_control';
   static const String browser = BrowserToolsService.toolName;
@@ -47,6 +50,9 @@ class LocalToolNames {
     calendarCreate,
     calendarModify,
     alarmSet,
+    sms,
+    files,
+    installedApps,
     currentLocation,
     phoneControl,
     browser,
@@ -61,6 +67,8 @@ class LocalToolNames {
     calendarCreate,
     calendarModify,
     alarmSet,
+    sms,
+    files,
     remindersCreate,
     remindersComplete,
   ];
@@ -127,6 +135,18 @@ class DeviceLocalTools {
 
   /// Alarm setting is implemented through the Android Clock app only.
   static bool get alarmSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// SMS read/send is implemented on Android only.
+  static bool get smsSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Shared-storage file management is implemented on Android only.
+  static bool get filesSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Installed-app listing is implemented on Android only.
+  static bool get installedAppsSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static bool get iosDeviceToolsSupported =>
@@ -405,6 +425,57 @@ class DeviceLocalTools {
     }
   }
 
+  /// Whether READ_SMS and SEND_SMS are both granted.
+  static Future<bool> hasSmsPermission() async {
+    if (!smsSupported) return false;
+    try {
+      final result = await _channel.invokeMethod<bool>('hasSmsPermission');
+      return result == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Requests READ_SMS and SEND_SMS. Returns true only when both are granted.
+  static Future<bool> requestSmsPermission() async {
+    if (!smsSupported) return false;
+    try {
+      final result = await _channel.invokeMethod<bool>('requestSmsPermission');
+      return result == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Whether the app has All files access (or legacy storage write access).
+  static Future<bool> hasFileAccess() async {
+    if (!filesSupported) return false;
+    try {
+      final result = await _channel.invokeMethod<bool>('hasFileAccess');
+      return result == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Opens the system page where All files access can be granted.
+  static Future<void> openFileAccessSettings() async {
+    if (!filesSupported) return;
+    try {
+      await _channel.invokeMethod<void>('openFileAccessSettings');
+    } on MissingPluginException {
+      // Unsupported host.
+    } on PlatformException {
+      // Settings unavailable.
+    }
+  }
+
   /// Opens this app's system settings page on Android or iOS.
   static Future<void> openAppSettings() async {
     if (!locationSupported) return;
@@ -444,6 +515,12 @@ class LocalToolsService {
         return DeviceLocalTools.calendarModifySupported;
       case LocalToolNames.alarmSet:
         return DeviceLocalTools.alarmSupported;
+      case LocalToolNames.sms:
+        return DeviceLocalTools.smsSupported;
+      case LocalToolNames.files:
+        return DeviceLocalTools.filesSupported;
+      case LocalToolNames.installedApps:
+        return DeviceLocalTools.installedAppsSupported;
       case LocalToolNames.currentLocation:
         return DeviceLocalTools.locationSupported;
       case LocalToolNames.weather:
@@ -493,6 +570,12 @@ class LocalToolsService {
         return _calendarModifyDefinition();
       case LocalToolNames.alarmSet:
         return _alarmSetDefinition;
+      case LocalToolNames.sms:
+        return _smsDefinition;
+      case LocalToolNames.files:
+        return _filesDefinition;
+      case LocalToolNames.installedApps:
+        return _installedAppsDefinition;
       case LocalToolNames.currentLocation:
         return _currentLocationDefinition;
       case LocalToolNames.weather:
@@ -593,6 +676,16 @@ class LocalToolsService {
     }
     if (name == LocalToolNames.alarmSet && DeviceLocalTools.alarmSupported) {
       return _invokeDeviceTool('setAlarm', args);
+    }
+    if (name == LocalToolNames.sms && DeviceLocalTools.smsSupported) {
+      return _invokeDeviceTool('smsTool', args);
+    }
+    if (name == LocalToolNames.files && DeviceLocalTools.filesSupported) {
+      return _invokeDeviceTool('filesTool', args);
+    }
+    if (name == LocalToolNames.installedApps &&
+        DeviceLocalTools.installedAppsSupported) {
+      return _invokeDeviceTool('installedAppsTool', args);
     }
     if (name == LocalToolNames.currentLocation &&
         DeviceLocalTools.locationSupported) {
@@ -1208,6 +1301,160 @@ class LocalToolsService {
           },
         },
         'required': ['hour', 'minute'],
+        'additionalProperties': false,
+      },
+    },
+  };
+
+  static const Map<String, dynamic> _smsDefinition = {
+    'type': 'function',
+    'function': {
+      'name': LocalToolNames.sms,
+      'description':
+          "Read the phone's SMS inbox or send a text message. "
+          "Use action='read' to read recent inbox messages, optionally filtered by "
+          "address or a body keyword. Use action='send' with 'to' and 'body' to send; "
+          'long messages are split automatically. Every call requires user '
+          'confirmation. Sending only requests dispatch: Android does not guarantee '
+          'delivery. Requires SMS permissions on Android only.',
+      'parameters': {
+        'type': 'object',
+        'properties': {
+          'action': {
+            'type': 'string',
+            'enum': ['read', 'send'],
+            'description': 'Whether to read the inbox or send a message.',
+          },
+          'limit': {
+            'type': 'integer',
+            'minimum': 1,
+            'maximum': 50,
+            'description': 'Read only: maximum messages to return. Default 20.',
+          },
+          'address': {
+            'type': 'string',
+            'description':
+                'Read only: optional phone number to filter the inbox by.',
+          },
+          'query': {
+            'type': 'string',
+            'description':
+                'Read only: optional case-insensitive keyword to filter message bodies.',
+          },
+          'to': {
+            'type': 'array',
+            'items': {'type': 'string'},
+            'minItems': 1,
+            'maxItems': 10,
+            'description':
+                'Send only: one or more recipient phone numbers (max 10).',
+          },
+          'body': {
+            'type': 'string',
+            'maxLength': 5000,
+            'description': 'Send only: message text.',
+          },
+        },
+        'required': ['action'],
+        'additionalProperties': false,
+      },
+    },
+  };
+
+  static const Map<String, dynamic> _filesDefinition = {
+    'type': 'function',
+    'function': {
+      'name': LocalToolNames.files,
+      'description':
+          "Manage files in the phone's shared storage (/storage/emulated/0). "
+          'Actions: list, read, write, mkdir, copy, move, delete. '
+          'Only text is read or written, up to 1 MB per operation; other file types '
+          'can still be listed, copied, moved or deleted. A directory can only be '
+          'deleted with recursive=true. Android/data and Android/obb of other apps '
+          'are inaccessible even with All files access. Every call requires user '
+          'confirmation and Android All files access.',
+      'parameters': {
+        'type': 'object',
+        'properties': {
+          'action': {
+            'type': 'string',
+            'enum': [
+              'list',
+              'read',
+              'write',
+              'mkdir',
+              'copy',
+              'move',
+              'delete',
+            ],
+          },
+          'path': {
+            'type': 'string',
+            'description':
+                'File or directory. Absolute paths under /storage/emulated/0, '
+                '/sdcard, or a path relative to shared storage.',
+          },
+          'destination': {
+            'type': 'string',
+            'description': 'Copy/move only: destination path.',
+          },
+          'content': {
+            'type': 'string',
+            'description': 'Write only: UTF-8 text content (max 1 MB).',
+          },
+          'recursive': {
+            'type': 'boolean',
+            'description':
+                'mkdir/delete: create parents or delete a directory tree. '
+                'Default false; a non-empty directory must use recursive=true.',
+          },
+          'overwrite': {
+            'type': 'boolean',
+            'description':
+                'write/copy/move: overwrite an existing destination. Default false.',
+          },
+          'limit': {
+            'type': 'integer',
+            'minimum': 1,
+            'maximum': 1000,
+            'description': 'List only: maximum entries to return. Default 200.',
+          },
+        },
+        'required': ['action', 'path'],
+        'additionalProperties': false,
+      },
+    },
+  };
+
+  static const Map<String, dynamic> _installedAppsDefinition = {
+    'type': 'function',
+    'function': {
+      'name': LocalToolNames.installedApps,
+      'description':
+          'List installed applications on this Android device. Returns package name, '
+          'label, versionName, versionCode and whether it is a system app. '
+          'Optionally filter with a package/label keyword and cap results. '
+          'This is a read-only tool and does not require confirmation.',
+      'parameters': {
+        'type': 'object',
+        'properties': {
+          'query': {
+            'type': 'string',
+            'description':
+                'Optional case-insensitive keyword matched against package name '
+                'and label.',
+          },
+          'limit': {
+            'type': 'integer',
+            'minimum': 1,
+            'maximum': 1000,
+            'description': 'Maximum apps to return. Default 300.',
+          },
+          'include_system': {
+            'type': 'boolean',
+            'description': 'Include system apps. Default true.',
+          },
+        },
         'additionalProperties': false,
       },
     },
