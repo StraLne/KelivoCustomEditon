@@ -89,6 +89,9 @@ internationalization.md
 *.jks
 *.keystore
 
+# Release bundles are published as GitHub release assets, not committed.
+/release/
+
 # Local Android/iOS generated files
 /android/local.properties
 /android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
