@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:Kelivo/core/services/storage/attachment_file_lock.dart';
+import 'package:Kelivo/core/services/workspace/workspace_activity.dart';
 import 'package:Kelivo/core/services/workspace/workspace_file_coordinator.dart';
 import 'package:Kelivo/core/services/workspace/workspace_paths.dart';
 import 'package:Kelivo/core/services/workspace/workspace_runtime.dart';
@@ -270,6 +271,8 @@ class TerminalSessionManager extends ChangeNotifier {
   final Future<Map<String, String>> Function()? loadEnvironment;
   final List<TerminalSession> _sessions = <TerminalSession>[];
   final List<Mount> _openingMounts = [];
+  final Map<String, List<String>> _sessionActivityPaths =
+      <String, List<String>>{};
   bool _wakelockOn = false;
   bool _disposed = false;
 
@@ -451,6 +454,7 @@ class TerminalSessionManager extends ChangeNotifier {
     );
 
     _sessions.add(session);
+    _holdSessionActivity(session);
     await _syncWakelock();
     notifyListeners();
 
@@ -460,10 +464,31 @@ class TerminalSessionManager extends ChangeNotifier {
     return session;
   }
 
+  void _holdSessionActivity(TerminalSession session) {
+    final paths = <String>{
+      if (session.hostDir != null) session.hostDir!,
+      for (final mount in session.mounts) mount.host,
+    }.toList();
+    if (paths.isEmpty) return;
+    _sessionActivityPaths[session.id] = paths;
+    for (final path in paths) {
+      WorkspaceActivity.begin(path);
+    }
+  }
+
+  void _releaseSessionActivity(String sessionId) {
+    final paths = _sessionActivityPaths.remove(sessionId);
+    if (paths == null) return;
+    for (final path in paths) {
+      WorkspaceActivity.end(path);
+    }
+  }
+
   Future<void> close(String id) async {
     final index = _sessions.indexWhere((session) => session.id == id);
     if (index < 0) return;
     final session = _sessions.removeAt(index);
+    _releaseSessionActivity(id);
     await session.dispose();
     await _syncWakelock();
     notifyListeners();
@@ -473,6 +498,7 @@ class TerminalSessionManager extends ChangeNotifier {
     final snapshot = List<TerminalSession>.from(_sessions);
     _sessions.clear();
     for (final session in snapshot) {
+      _releaseSessionActivity(session.id);
       await session.dispose();
     }
     await _syncWakelock();
@@ -501,6 +527,7 @@ class TerminalSessionManager extends ChangeNotifier {
 
   Future<void> _markExited(TerminalSession session, int code) async {
     if (_disposed || session.isClosed || session.exited) return;
+    _releaseSessionActivity(session.id);
     session.exited = true;
     session.exitCode = code;
     session.terminal.write('\r\n\x1b[2m[process exited $code]\x1b[0m\r\n');
@@ -571,6 +598,7 @@ class TerminalSessionManager extends ChangeNotifier {
     AttachmentFileLock.unregisterTransientOwner(this);
     _disposed = true;
     for (final session in List<TerminalSession>.from(_sessions)) {
+      _releaseSessionActivity(session.id);
       unawaited(session.dispose());
     }
     _sessions.clear();

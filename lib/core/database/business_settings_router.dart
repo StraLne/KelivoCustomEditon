@@ -73,6 +73,7 @@ final class BusinessKeyRegistry {
     appControlReceiptKey,
     codexClientVersionCacheKey,
     modelListMetadataCacheKey,
+    'sync_config_v1',
   };
 
   static const discardedKeys = <String>{

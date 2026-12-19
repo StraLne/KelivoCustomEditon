@@ -276,6 +276,11 @@ class ChatDatabaseRepository {
        _observer = observer ?? ChatDatabaseObserver.instance;
 
   final AppDatabase _db;
+
+  /// The shared live database. Incremental sync runs on the same connection
+  /// as the rest of the app.
+  AppDatabase get database => _db;
+
   bool get _readOnly => _db is TimelineReadDatabase;
   ChatDatabaseRepository? _navigationReader;
 
@@ -8302,6 +8307,9 @@ WHERE g.conversation_id=? AND g.anchor_order>?
   /// Tombstone scope recorded by [deleteConversation].
   static const tombstoneScopeConversation = 'conversation';
 
+  /// Tombstone scope recorded by [deleteMessage] / [deleteMessages].
+  static const tombstoneScopeMessage = 'message';
+
   /// How long deletion tombstones are kept before being pruned. Pruning
   /// happens opportunistically inside [deleteConversation]'s transaction.
   static const tombstoneRetention = Duration(days: 90);
@@ -8539,6 +8547,25 @@ WHERE kept.conversation_id=?1 AND kept.revision_id=?2
       if (deletedRows.length != messageIds.length) {
         throw StateError('delete_messages_not_found');
       }
+
+      final deletedAt = DateTime.now().toUtc();
+      for (final row in deletedRows) {
+        await _db
+            .into(_db.tombstoneRows)
+            .insertOnConflictUpdate(
+              TombstoneRowsCompanion.insert(
+                scope: tombstoneScopeMessage,
+                entityId: row.id,
+                deletedAt: deletedAt,
+              ),
+            );
+      }
+      await (_db.delete(_db.tombstoneRows)..where(
+            (t) => t.deletedAt.isSmallerThanValue(
+              deletedAt.subtract(tombstoneRetention).microsecondsSinceEpoch,
+            ),
+          ))
+          .go();
 
       await _deleteSubagents(conversationId, messageIds: messageIds);
       final currentConversation = await _conversationFromRow(

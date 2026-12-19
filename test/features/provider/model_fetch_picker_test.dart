@@ -536,7 +536,7 @@ void main() {
         final settings = await _settings();
         final longName = 'DeepSeek ${'extended-context-' * 5}revision-B';
         final longId = 'deepseek/${'1234567890' * 9}release-A';
-        tester.platformDispatcher.localeTestValue = const Locale('ru');
+        tester.platformDispatcher.localeTestValue = const Locale('zh');
         tester.platformDispatcher.textScaleFactorTestValue = 1.8;
         addTearDown(tester.platformDispatcher.clearLocaleTestValue);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

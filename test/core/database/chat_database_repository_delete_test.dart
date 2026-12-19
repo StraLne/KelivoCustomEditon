@@ -71,5 +71,55 @@ void main() {
         );
       }
     });
+
+    test('records a message tombstone for sync', () async {
+      final createdAt = DateTime.utc(2026, 8, 1);
+      await repository.putMigrationBatch(
+        conversations: [
+          Conversation(
+            id: 'topic',
+            title: 'Topic',
+            createdAt: createdAt,
+            updatedAt: createdAt,
+            messageIds: const ['u1', 'a1'],
+          ),
+        ],
+        messages: [
+          (
+            message: ChatMessage(
+              id: 'u1',
+              role: 'user',
+              content: 'u1',
+              conversationId: 'topic',
+              groupId: 'u1',
+              version: 0,
+              timestamp: createdAt,
+            ),
+            messageOrder: 0,
+          ),
+          (
+            message: ChatMessage(
+              id: 'a1',
+              role: 'assistant',
+              content: 'a1',
+              conversationId: 'topic',
+              groupId: 'a1',
+              version: 0,
+              timestamp: createdAt.add(const Duration(minutes: 1)),
+            ),
+            messageOrder: 1,
+          ),
+        ],
+        toolEventsByMessageId: const {},
+        geminiSignaturesByMessageId: const {},
+      );
+
+      await repository.deleteMessage('a1');
+
+      final tombstones = await repository.readTombstones(
+        scope: ChatDatabaseRepository.tombstoneScopeMessage,
+      );
+      expect(tombstones.map((row) => row.entityId), ['a1']);
+    });
   });
 }

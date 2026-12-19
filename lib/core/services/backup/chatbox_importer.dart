@@ -25,6 +25,8 @@ import 'backup_cancel_token.dart';
 import 'backup_isolate_runner.dart';
 import 'backup_task_progress.dart';
 import 'chatbox_backup_archive.dart';
+import '../sync/sync_capture.dart';
+import '../sync/sync_reset_hooks.dart';
 import 'data_sync.dart';
 
 export 'chatbox_backup_archive.dart'
@@ -151,34 +153,37 @@ class ChatboxImporter {
                 fileExists: (_) => false,
               ),
             );
-      if (includeChats) {
-        await chatService.commitParsedImport(
-          businessRepository: businessRepository,
-          overwrite: mode == RestoreMode.overwrite,
-          deleteUploads: includeFiles,
-          conversationBatches: [
-            for (final batch in assistantConvRes.conversationBatches)
-              (
-                conversation: batch.conversation,
-                messages: batch.messages.map(selectedMessage).toList(),
-              ),
-          ],
-          messagesToAppend: {
-            for (final entry in assistantConvRes.messagesToAppend.entries)
-              entry.key: entry.value.map(selectedMessage).toList(),
-          },
-          transformBusiness: transformBusiness,
-        );
-      } else {
-        await businessRepository.transformSnapshot(
-          transformBusiness,
-          writeReceipt: true,
-        );
-      }
+      await SyncCapture.runPaused(businessRepository.database, () async {
+        if (includeChats) {
+          await chatService.commitParsedImport(
+            businessRepository: businessRepository,
+            overwrite: mode == RestoreMode.overwrite,
+            deleteUploads: includeFiles,
+            conversationBatches: [
+              for (final batch in assistantConvRes.conversationBatches)
+                (
+                  conversation: batch.conversation,
+                  messages: batch.messages.map(selectedMessage).toList(),
+                ),
+            ],
+            messagesToAppend: {
+              for (final entry in assistantConvRes.messagesToAppend.entries)
+                entry.key: entry.value.map(selectedMessage).toList(),
+            },
+            transformBusiness: transformBusiness,
+          );
+        } else {
+          await businessRepository.transformSnapshot(
+            transformBusiness,
+            writeReceipt: true,
+          );
+        }
+      });
       if (archive != null && includeFiles) {
         // Publish resources only after the selected database changes commit.
         await ChatboxBackupArchive.publishStagedResources(archive);
       }
+      await SyncResetHooks.notifyDataReplaced();
 
       return ChatboxImportResult(
         providers: scope.includes(BackupCategory.providers)

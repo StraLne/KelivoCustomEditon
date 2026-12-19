@@ -2323,7 +2323,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPageS3Backup => 'S3 Backup';
 
   @override
-  String get backupPageS3ServerSettings => 'S3 Settings';
+  String get backupPageS3ServerSettings => 'S3 / OSS Compatible Storage';
 
   @override
   String get backupPageS3Endpoint => 'Endpoint';
@@ -2348,6 +2348,201 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupPageS3PathStyle => 'Path-style addressing';
+
+  @override
+  String get backupPageIncrementalSync => 'Incremental sync';
+
+  @override
+  String get backupPageIncrementalSyncHint =>
+      'Sync conversations, settings, and files through the S3/OSS destination above. Sync content is stored in plaintext on OSS.';
+
+  @override
+  String get backupPageSyncEnable => 'Enable incremental sync';
+
+  @override
+  String get backupPageSyncNow => 'Sync now';
+
+  @override
+  String get backupPageSyncUploadBaseline => 'Upload baseline';
+
+  @override
+  String get backupPageSyncEnabled => 'Enabled';
+
+  @override
+  String get backupPageSyncDisabled => 'Disabled';
+
+  @override
+  String backupPageSyncLastRun(String time) {
+    return 'Last sync: $time';
+  }
+
+  @override
+  String get backupPageSyncNeedsDestination =>
+      'Save the S3/OSS destination first.';
+
+  @override
+  String get backupPageSyncBaselineUploaded => 'Baseline snapshot uploaded.';
+
+  @override
+  String get backupPageSyncRestoreSnapshot => 'Import latest snapshot';
+
+  @override
+  String get backupPageSyncSnapshotImported => 'Snapshot imported.';
+
+  @override
+  String get backupPageSyncRecycleBin => 'Recycle bin';
+
+  @override
+  String get backupPageSyncRecycleBinEmpty => 'Recycle bin is empty';
+
+  @override
+  String get backupPageSyncRecycleBinRestore => 'Restore';
+
+  @override
+  String get backupPageSyncRecycleBinNote =>
+      'Only files deleted by the app are kept. Files removed in the workspace terminal can only be restored from the remote deletion record within 30 days.';
+
+  @override
+  String backupPageSyncRecycleBinDays(int days) {
+    return '$days days left';
+  }
+
+  @override
+  String get backupPageSyncRecycleBinRestoreFailed =>
+      'Restore failed: a file already exists at the destination.';
+
+  @override
+  String get backupPageSyncFileCategories => 'File categories';
+
+  @override
+  String get backupPageS3CredentialsMigrationFailed =>
+      'Could not move the saved S3/OSS credentials into secure storage. Please re-enter the Access Key ID, Secret Access Key, and Session Token.';
+
+  @override
+  String get backupPageSyncFileTooLarge => 'File too large, not synced';
+
+  @override
+  String get backupPageSyncFileBaselineReset =>
+      'Data was restored or imported. The file sync baseline was cleared and will re-initialize on the next file sync.';
+
+  @override
+  String get backupPageSyncHistoryReinitialized =>
+      'Local sync history expired. Re-initialized from the latest remote snapshot.';
+
+  @override
+  String get backupPageS3HttpsRequired =>
+      'S3/OSS endpoints must use HTTPS. Change the endpoint to https:// and save again.';
+
+  @override
+  String get backupPageSyncFirstUploadTitle => 'Initial file upload';
+
+  @override
+  String get backupPageSyncFirstUploadBody =>
+      'The first file sync uploads the selected categories. Keep the app in the foreground and keep the screen on. Wi-Fi is recommended for large uploads. You can cancel and it will resume next time.';
+
+  @override
+  String backupPageSyncFirstUploadTotal(int files, String size) {
+    return '$files files · $size';
+  }
+
+  @override
+  String get backupPageSyncFirstUploadCalculating => 'Calculating files…';
+
+  @override
+  String get backupPageSyncFirstUploadCancel => 'Cancel';
+
+  @override
+  String get backupPageSyncFirstUploadContinue => 'Continue';
+
+  @override
+  String get backupPageSyncFirstUploadWifiRequired =>
+      'Connect to Wi-Fi before starting the initial upload.';
+
+  @override
+  String get backupPageSyncCancelFileSync => 'Cancel upload';
+
+  @override
+  String get backupPageSyncFileSyncCancelled =>
+      'Upload cancelled. Remaining files will continue next time.';
+
+  @override
+  String get backupPageSyncProgressEnabling =>
+      'Initializing sync and merging records…';
+
+  @override
+  String get backupPageSyncProgressImporting =>
+      'Downloading and merging the latest snapshot…';
+
+  @override
+  String get backupPageSyncVerify => 'Verify backup integrity';
+
+  @override
+  String get backupPageSyncVerifyHint =>
+      'Compare hashes and report mismatched, missing, and extra entries. Choose the cloud objects or local files.';
+
+  @override
+  String get backupPageSyncVerifyRemote => 'Verify cloud files';
+
+  @override
+  String get backupPageSyncVerifyLocal => 'Verify local files';
+
+  @override
+  String get backupPageSyncVerifyRunning => 'Verifying backup integrity…';
+
+  @override
+  String get backupPageSyncVerifyNeedsSession =>
+      'Enable incremental sync before verifying.';
+
+  @override
+  String get backupPageSyncVerifyResultTitle => 'Backup integrity result';
+
+  @override
+  String backupPageSyncVerifyChecked(int count) {
+    return 'Checked $count files';
+  }
+
+  @override
+  String get backupPageSyncVerifyOk => 'No problems found.';
+
+  @override
+  String backupPageSyncVerifyMissing(int count) {
+    return 'Missing ($count)';
+  }
+
+  @override
+  String backupPageSyncVerifyExtra(int count) {
+    return 'Extra ($count)';
+  }
+
+  @override
+  String backupPageSyncLastError(String error) {
+    return 'Sync error: $error';
+  }
+
+  @override
+  String get backupPageSyncFileIndexRollback =>
+      'The remote file index is older than this device\'s baseline, so automatic file sync is paused. Update sync settings or another device\'s backup to continue.';
+
+  @override
+  String backupPageSyncFirstUploadDatabase(String size) {
+    return 'Database snapshot: $size';
+  }
+
+  @override
+  String get backupPageSyncPlaintextConsentTitle => 'Plaintext sync notice';
+
+  @override
+  String get backupPageSyncPlaintextConsentBody =>
+      'Sync content will be stored in plaintext on OSS, including conversations, attachments, and API keys in settings. Use a private OSS bucket with a RAM AccessKey limited to that bucket, and consider enabling SSE-OSS in the OSS console.';
+
+  @override
+  String get backupPageSyncPlaintextConsentConfirm =>
+      'I understand, enable sync';
+
+  @override
+  String backupPageSyncVerifySizeMismatch(int count) {
+    return 'Size mismatch ($count)';
+  }
 
   @override
   String get backupPageUserAgent => 'User-Agent';

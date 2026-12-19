@@ -75,10 +75,10 @@ follow-system behavior, persistence, and long labels.
 Native translations use the shipping bilingual `ios/Runner/Info.plist`, the
 English/Chinese share-extension strings, and English/Chinese Android accessibility
 XML as their sources. Updating these sources invalidates the native fingerprint.
-The supported native targets currently share the `ru` / `ko` / `tr` locale codes.
+The current supported UI languages are English, Simplified Chinese, and Traditional Chinese; native platform resources are maintained for the English and Chinese sources.
 
 Validation uses the parser from the installed Flutter SDK, so it agrees with
 `flutter gen-l10n` instead of approximating ICU with regular expressions. This
 adapter is checked against the Flutter version pinned by CI. Flutter maps `=1`
-and `one` to the same branch; never emit both. Russian categories must keep the
-numeric placeholder so that 21 is rendered as 21, not a literal 1.
+and `one` to the same branch; never emit both. Plural categories must keep the
+numeric placeholder so counts render correctly.

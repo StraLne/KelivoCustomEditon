@@ -43,6 +43,7 @@ import 'package:flutter/services.dart';
 import '../../../core/services/haptics.dart';
 import '../../../shared/widgets/optional_shader_mask.dart';
 import 'package:provider/provider.dart';
+import '../../../core/providers/sync_provider.dart';
 import 'dart:io';
 import 'package:open_filex/open_filex.dart';
 import 'dart:convert';
@@ -152,6 +153,46 @@ part 'app_control_step.dart';
 @visibleForTesting
 bool shouldInlineImagePart(ImagePart part) =>
     !part.unavailable && part.uri.trim().isNotEmpty;
+
+bool _isSkippedSyncAttachment(BuildContext context, String uri) {
+  try {
+    return Provider.of<SyncProvider>(context, listen: false).isFileSkipped(uri);
+  } catch (_) {
+    return false;
+  }
+}
+
+Widget _syncTooLargePlaceholder(BuildContext context, AppLocalizations l10n) {
+  final cs = Theme.of(context).colorScheme;
+  return SizedBox(
+    width: 112,
+    height: 112,
+    child: Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.insert_drive_file,
+            size: 20,
+            color: cs.onSurface.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.backupPageSyncFileTooLarge,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: cs.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 @visibleForTesting
 (String, List<String>) parseMcpImagePathsForTesting(
@@ -2864,6 +2905,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   fit: BoxFit.cover,
                 )
               : null;
+          final tooLarge =
+              provider == null && _isSkippedSyncAttachment(context, part.uri);
           return IosCardPress(
             key: ValueKey(
               '$roleKey-message-attachment:${widget.message.id}:$partIndex',
@@ -2890,9 +2933,11 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: provider == null
-                  ? unavailableImagePlaceholder(
-                      deleted: part == ImagePart.deleted,
-                    )
+                  ? (tooLarge
+                        ? _syncTooLargePlaceholder(context, l10n)
+                        : unavailableImagePlaceholder(
+                            deleted: part == ImagePart.deleted,
+                          ))
                   : Hero(
                       tag: heroTag,
                       createRectTween: ImageViewerPage.flightRect,
@@ -2925,6 +2970,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       if (part is FilePart) {
         final d = part;
         final uri = d.uri.trim();
+        final tooLarge = _isSkippedSyncAttachment(context, d.uri);
         final localAudio =
             !d.unavailable &&
             isAudioMime(
@@ -3097,13 +3143,24 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 const SizedBox(width: 6),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 180),
-                  child: Text(
-                    d.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: cs.onSurface.withValues(alpha: 0.86),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        d.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: cs.onSurface.withValues(alpha: 0.86),
+                        ),
+                      ),
+                      if (tooLarge)
+                        Text(
+                          l10n.backupPageSyncFileTooLarge,
+                          style: TextStyle(fontSize: 11, color: cs.error),
+                        ),
+                    ],
                   ),
                 ),
               ],

@@ -4,7 +4,10 @@ import 'backup_scope.dart';
 export 'backup_scope.dart';
 
 class BackupSettingsSaveException implements Exception {
-  const BackupSettingsSaveException();
+  const BackupSettingsSaveException([this.reason]);
+
+  /// Machine-readable reason for UI-specific guidance, e.g. `s3_https_required`.
+  final String? reason;
 }
 
 enum RestoreMode {
@@ -149,6 +152,7 @@ class S3Config {
   final bool
   pathStyle; // safer for custom endpoints (no bucket subdomain TLS mismatch)
   final String userAgent;
+  final String signingService; // AWS SigV4 service name: 's3' or 'oss'.
   final BackupScope scope;
 
   const S3Config({
@@ -161,8 +165,33 @@ class S3Config {
     this.prefix = 'kelivo_backups',
     this.pathStyle = true,
     this.userAgent = '',
+    this.signingService = 's3',
     this.scope = const BackupScope(),
   });
+
+  /// Aliyun OSS rejects path-style access with `SecondLevelDomainForbidden`;
+  /// its S3-compatible endpoint requires virtual-host addressing.
+  factory S3Config.aliyunOss({
+    required String endpoint,
+    required String region,
+    required String bucket,
+    required String accessKeyId,
+    required String secretAccessKey,
+    String sessionToken = '',
+    String prefix = 'kelivo_backups',
+  }) {
+    return S3Config(
+      endpoint: endpoint,
+      region: region,
+      bucket: bucket,
+      accessKeyId: accessKeyId,
+      secretAccessKey: secretAccessKey,
+      sessionToken: sessionToken,
+      prefix: prefix,
+      pathStyle: false,
+      signingService: 'oss',
+    );
+  }
 
   S3Config copyWith({
     String? endpoint,
@@ -174,6 +203,7 @@ class S3Config {
     String? prefix,
     bool? pathStyle,
     String? userAgent,
+    String? signingService,
     BackupScope? scope,
   }) {
     return S3Config(
@@ -186,22 +216,91 @@ class S3Config {
       prefix: prefix ?? this.prefix,
       pathStyle: pathStyle ?? this.pathStyle,
       userAgent: userAgent ?? this.userAgent,
+      signingService: signingService ?? this.signingService,
       scope: scope ?? this.scope,
     );
   }
 
+  /// Non-secret destination settings only. Access credentials live in secure
+  /// storage and never enter preference_rows, backups, or sync objects.
   Map<String, dynamic> toJson() => {
     'endpoint': endpoint,
     'region': region,
     'bucket': bucket,
-    'accessKeyId': accessKeyId,
-    'secretAccessKey': secretAccessKey,
-    'sessionToken': sessionToken,
     'prefix': prefix,
     'pathStyle': pathStyle,
     'userAgent': userAgent,
+    'signingService': signingService,
     'scope': scope.toJson(),
   };
+
+  /// Removes credential fields from a legacy stored `s3_config_v1` value.
+  static Object? scrubStoredCredentials(Object? stored) {
+    if (stored is! String || stored.isEmpty) return stored;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(stored);
+    } on FormatException {
+      return stored;
+    }
+    if (decoded is! Map) return stored;
+    if (!_credentialKeys.any(decoded.containsKey)) return stored;
+    final cleaned = Map<String, dynamic>.from(decoded);
+    for (final key in _credentialKeys) {
+      cleaned.remove(key);
+    }
+    return jsonEncode(cleaned);
+  }
+
+  /// Reads legacy credentials from a stored `s3_config_v1` value, if present.
+  static ({String accessKeyId, String secretAccessKey, String sessionToken})?
+  storedCredentialsFrom(Object? stored) {
+    if (stored is! String || stored.isEmpty) return null;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(stored);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map) return null;
+    final accessKeyId = decoded['accessKeyId'];
+    final secretAccessKey = decoded['secretAccessKey'];
+    final sessionToken = decoded['sessionToken'];
+    final hasAccessKeyId = accessKeyId is String && accessKeyId.isNotEmpty;
+    final hasSecret = secretAccessKey is String && secretAccessKey.isNotEmpty;
+    final hasToken = sessionToken is String && sessionToken.isNotEmpty;
+    if (!hasAccessKeyId && !hasSecret && !hasToken) return null;
+    return (
+      accessKeyId: accessKeyId is String ? accessKeyId.trim() : '',
+      secretAccessKey: secretAccessKey is String ? secretAccessKey : '',
+      sessionToken: sessionToken is String ? sessionToken : '',
+    );
+  }
+
+  static const _credentialKeys = <String>[
+    'accessKeyId',
+    'secretAccessKey',
+    'sessionToken',
+  ];
+
+  /// Returns null when [endpoint] is empty/HTTPS, `invalid_endpoint` when it
+  /// cannot be parsed, or `https_required` for plain HTTP non-loopback
+  /// endpoints. Loopback HTTP stays usable for local test servers.
+  static String? endpointError(String endpoint) {
+    final trimmed = endpoint.trim();
+    if (trimmed.isEmpty) return null;
+    final normalized = trimmed.contains('://') ? trimmed : 'https://$trimmed';
+    final uri = Uri.tryParse(normalized);
+    if (uri == null || uri.host.isEmpty) return 'invalid_endpoint';
+    if (uri.scheme == 'https') return null;
+    if (uri.scheme == 'http') {
+      final host = uri.host.toLowerCase();
+      if (host == 'localhost' || host == '127.0.0.1' || host == '::1') {
+        return null;
+      }
+    }
+    return 'https_required';
+  }
 
   static S3Config fromJson(
     Map<String, dynamic> json, {
@@ -212,12 +311,13 @@ class S3Config {
       endpoint: fields.trimmed('endpoint'),
       region: fields.trimmed('region', const S3Config().region),
       bucket: fields.trimmed('bucket'),
-      accessKeyId: fields.trimmed('accessKeyId'),
-      secretAccessKey: fields.read<String>('secretAccessKey') ?? '',
-      sessionToken: fields.read<String>('sessionToken') ?? '',
       prefix: fields.trimmed('prefix', const S3Config().prefix),
       pathStyle: fields.read<bool>('pathStyle') ?? const S3Config().pathStyle,
       userAgent: fields.read<String>('userAgent') ?? '',
+      signingService: fields.trimmed(
+        'signingService',
+        const S3Config().signingService,
+      ),
       scope: fields.scope,
     );
   }

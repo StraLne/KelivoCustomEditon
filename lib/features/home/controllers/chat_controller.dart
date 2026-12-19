@@ -44,6 +44,7 @@ class ChatController extends ChangeNotifier {
   }
 
   final ChatService _chatService;
+  int _seenExternalSyncRevision = 0;
 
   // ============================================================================
   // State Fields
@@ -126,9 +127,21 @@ class ChatController extends ChangeNotifier {
   void _syncCurrentConversationWithService() {
     final conversation = _currentConversation;
     if (conversation == null) return;
-    if (_chatService.getConversation(conversation.id) != null) return;
-    _clearCurrentConversationState();
-    notifyListeners();
+    if (_chatService.getConversation(conversation.id) == null) {
+      _clearCurrentConversationState();
+      notifyListeners();
+      return;
+    }
+    if (_seenExternalSyncRevision == _chatService.externalSyncRevision) {
+      return;
+    }
+    _seenExternalSyncRevision = _chatService.externalSyncRevision;
+    if (!_chatService.externalSyncConversationIds.contains(conversation.id)) {
+      return;
+    }
+    final refreshed = _chatService.getConversation(conversation.id);
+    if (refreshed == null) return;
+    unawaited(setCurrentConversationAndLoad(refreshed));
   }
 
   // ============================================================================

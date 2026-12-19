@@ -221,7 +221,7 @@ class ExternalBackupAutoProvider extends ChangeNotifier {
     required BackupCancelToken token,
     BackupProgressSink? onProgress,
   }) async {
-    if (busy || BackupActivity.externalActive) {
+    if (busy || BackupActivity.externalActive || BackupActivity.syncActive) {
       throw StateError('Backup already running');
     }
     BackupActivity.externalActive = true;
@@ -301,7 +301,7 @@ class ExternalBackupAutoProvider extends ChangeNotifier {
         due == null ||
         now.isBefore(due) ||
         busy ||
-        BackupActivity.isActive ||
+        BackupActivity.anyActive ||
         _attemptedDue == due) {
       return false;
     }

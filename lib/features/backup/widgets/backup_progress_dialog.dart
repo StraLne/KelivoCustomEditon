@@ -71,7 +71,7 @@ Future<BackupTaskResult<T>> showBackupProgressDialog<T>(
   Future<void> Function(BackupTaskResult<T> result, bool detached)? onSettled,
   String Function(Object error)? errorMessage,
 }) async {
-  if (BackupActivity.externalActive) return BackupTaskResult<T>.cancelled();
+  if (BackupActivity.anyActive) return BackupTaskResult<T>.cancelled();
   final token = BackupCancelToken();
   final progress = ValueNotifier(
     BackupProgress(

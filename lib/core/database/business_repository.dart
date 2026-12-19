@@ -16,6 +16,8 @@ final class BusinessRepository {
 
   final AppDatabase _database;
 
+  AppDatabase get database => _database;
+
   late final MediaRepository mediaRepository = MediaRepository(_database);
 
   /// Used by cross-domain coordinators to fail closed unless both

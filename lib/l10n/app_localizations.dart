@@ -6,9 +6,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
-import 'app_localizations_ko.dart';
-import 'app_localizations_ru.dart';
-import 'app_localizations_tr.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -98,9 +95,6 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('ko'),
-    Locale('ru'),
-    Locale('tr'),
     Locale('zh'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
@@ -4285,7 +4279,7 @@ abstract class AppLocalizations {
   /// Header and navigation label for the S3 server settings page.
   ///
   /// In en, this message translates to:
-  /// **'S3 Settings'**
+  /// **'S3 / OSS Compatible Storage'**
   String get backupPageS3ServerSettings;
 
   /// Label for the S3 endpoint URL input field.
@@ -4335,6 +4329,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Path-style addressing'**
   String get backupPageS3PathStyle;
+
+  /// Backup settings: title of the incremental sync card below the S3/OSS destination.
+  ///
+  /// In en, this message translates to:
+  /// **'Incremental sync'**
+  String get backupPageIncrementalSync;
+
+  /// Backup settings: explanation under the incremental sync title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync conversations, settings, and files through the S3/OSS destination above. Sync content is stored in plaintext on OSS.'**
+  String get backupPageIncrementalSyncHint;
+
+  /// Backup settings: switch label that starts or stops incremental sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable incremental sync'**
+  String get backupPageSyncEnable;
+
+  /// Backup settings: button that runs an incremental sync immediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get backupPageSyncNow;
+
+  /// Backup settings: button that uploads a baseline database snapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload baseline'**
+  String get backupPageSyncUploadBaseline;
+
+  /// Backup settings: incremental sync is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get backupPageSyncEnabled;
+
+  /// Backup settings: incremental sync is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get backupPageSyncDisabled;
+
+  /// Backup settings: time of the last incremental sync run.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync: {time}'**
+  String backupPageSyncLastRun(String time);
+
+  /// Backup settings: incremental sync cannot start without a saved destination.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the S3/OSS destination first.'**
+  String get backupPageSyncNeedsDestination;
+
+  /// Backup settings: confirmation after uploading a baseline snapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline snapshot uploaded.'**
+  String get backupPageSyncBaselineUploaded;
+
+  /// Backup settings: button that imports the latest remote baseline snapshot on a new device.
+  ///
+  /// In en, this message translates to:
+  /// **'Import latest snapshot'**
+  String get backupPageSyncRestoreSnapshot;
+
+  /// Backup settings: confirmation after importing a baseline snapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapshot imported.'**
+  String get backupPageSyncSnapshotImported;
+
+  /// Backup settings: title of the sync file recycle bin dialog and the button that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Recycle bin'**
+  String get backupPageSyncRecycleBin;
+
+  /// Backup settings: empty state of the sync file recycle bin.
+  ///
+  /// In en, this message translates to:
+  /// **'Recycle bin is empty'**
+  String get backupPageSyncRecycleBinEmpty;
+
+  /// Backup settings: button that restores a file from the sync recycle bin to its original path.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get backupPageSyncRecycleBinRestore;
+
+  /// Backup settings: explanation of what the sync recycle bin covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Only files deleted by the app are kept. Files removed in the workspace terminal can only be restored from the remote deletion record within 30 days.'**
+  String get backupPageSyncRecycleBinNote;
+
+  /// Backup settings: remaining days before a recycle bin entry is permanently removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days left'**
+  String backupPageSyncRecycleBinDays(int days);
+
+  /// Backup settings: restore from the sync recycle bin was refused because the original path is occupied.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed: a file already exists at the destination.'**
+  String get backupPageSyncRecycleBinRestoreFailed;
+
+  /// Backup settings: heading above the file-category switches that control which asset roots incremental file sync scans.
+  ///
+  /// In en, this message translates to:
+  /// **'File categories'**
+  String get backupPageSyncFileCategories;
+
+  /// Backup settings, S3/OSS card: shown when legacy credentials in the S3 configuration could not be migrated into secure storage and must be re-entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move the saved S3/OSS credentials into secure storage. Please re-enter the Access Key ID, Secret Access Key, and Session Token.'**
+  String get backupPageS3CredentialsMigrationFailed;
+
+  /// Chat message attachment placeholder: the file exceeds the incremental file-sync 50 MB limit and was not transferred.
+  ///
+  /// In en, this message translates to:
+  /// **'File too large, not synced'**
+  String get backupPageSyncFileTooLarge;
+
+  /// Backup settings, incremental sync card: shown after a restore or import cleared the local file-sync baseline so the next file sync re-initializes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Data was restored or imported. The file sync baseline was cleared and will re-initialize on the next file sync.'**
+  String get backupPageSyncFileBaselineReset;
+
+  /// Backup settings, incremental sync card: shown after the local device fell behind the 30-day operation-log retention and was re-initialized from the latest remote snapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Local sync history expired. Re-initialized from the latest remote snapshot.'**
+  String get backupPageSyncHistoryReinitialized;
+
+  /// Backup settings, S3/OSS card: shown when the endpoint is a plain HTTP URL that is not allowed; asks the user to change it to HTTPS.
+  ///
+  /// In en, this message translates to:
+  /// **'S3/OSS endpoints must use HTTPS. Change the endpoint to https:// and save again.'**
+  String get backupPageS3HttpsRequired;
+
+  /// Incremental sync first-enable dialog title shown before the first full file upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial file upload'**
+  String get backupPageSyncFirstUploadTitle;
+
+  /// Incremental sync first-enable dialog body explaining foreground, Wi-Fi and screen-on requirements plus resumable cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'The first file sync uploads the selected categories. Keep the app in the foreground and keep the screen on. Wi-Fi is recommended for large uploads. You can cancel and it will resume next time.'**
+  String get backupPageSyncFirstUploadBody;
+
+  /// Incremental sync first-enable dialog total or per-category size.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} files · {size}'**
+  String backupPageSyncFirstUploadTotal(int files, String size);
+
+  /// Incremental sync first-enable dialog text while scanning file sizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating files…'**
+  String get backupPageSyncFirstUploadCalculating;
+
+  /// Incremental sync first-enable dialog button that cancels enabling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get backupPageSyncFirstUploadCancel;
+
+  /// Incremental sync first-enable dialog button that starts the initial upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get backupPageSyncFirstUploadContinue;
+
+  /// Incremental sync card error shown when the first upload is attempted without Wi-Fi or Ethernet on mobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to Wi-Fi before starting the initial upload.'**
+  String get backupPageSyncFirstUploadWifiRequired;
+
+  /// Incremental sync card button shown while a file sync round is running to cancel and resume next time.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel upload'**
+  String get backupPageSyncCancelFileSync;
+
+  /// Incremental sync card confirmation after cancelling a running file sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload cancelled. Remaining files will continue next time.'**
+  String get backupPageSyncFileSyncCancelled;
+
+  /// Blocking progress dialog shown while incremental sync opens its session and merges the first records.
+  ///
+  /// In en, this message translates to:
+  /// **'Initializing sync and merging records…'**
+  String get backupPageSyncProgressEnabling;
+
+  /// Blocking progress dialog shown while a new device downloads and merges the latest remote baseline snapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading and merging the latest snapshot…'**
+  String get backupPageSyncProgressImporting;
+
+  /// Backup settings, incremental sync card: button that opens the integrity verification mode choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify backup integrity'**
+  String get backupPageSyncVerify;
+
+  /// Backup settings, integrity verification dialog: explanation of the two modes.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare hashes and report mismatched, missing, and extra entries. Choose the cloud objects or local files.'**
+  String get backupPageSyncVerifyHint;
+
+  /// Backup settings, integrity verification dialog: verify remote index against downloaded cloud objects.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify cloud files'**
+  String get backupPageSyncVerifyRemote;
+
+  /// Backup settings, integrity verification dialog: verify local files against the remote index.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify local files'**
+  String get backupPageSyncVerifyLocal;
+
+  /// Backup settings, blocking progress dialog while verifying file hashes.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying backup integrity…'**
+  String get backupPageSyncVerifyRunning;
+
+  /// Backup settings message when integrity verification is requested without an active sync session.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable incremental sync before verifying.'**
+  String get backupPageSyncVerifyNeedsSession;
+
+  /// Backup settings dialog title for integrity verification results.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup integrity result'**
+  String get backupPageSyncVerifyResultTitle;
+
+  /// Backup settings integrity result: number of files checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {count} files'**
+  String backupPageSyncVerifyChecked(int count);
+
+  /// Backup settings integrity result: no mismatched, missing, or extra entries.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems found.'**
+  String get backupPageSyncVerifyOk;
+
+  /// Backup settings integrity result heading for entries missing locally or in the cloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing ({count})'**
+  String backupPageSyncVerifyMissing(int count);
+
+  /// Backup settings integrity result heading for local files or cloud objects absent from the index.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra ({count})'**
+  String backupPageSyncVerifyExtra(int count);
+
+  /// Backup settings incremental sync card: latest sync failure text.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync error: {error}'**
+  String backupPageSyncLastError(String error);
+
+  /// Backup settings incremental sync card: shown when the remote file index version is lower than the local baseline and automatic file sync stops.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote file index is older than this device\'s baseline, so automatic file sync is paused. Update sync settings or another device\'s backup to continue.'**
+  String get backupPageSyncFileIndexRollback;
+
+  /// Incremental sync first-enable dialog line showing the database snapshot size included in the first upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Database snapshot: {size}'**
+  String backupPageSyncFirstUploadDatabase(String size);
+
+  /// Dialog title warning that incremental sync stores data in plaintext on OSS.
+  ///
+  /// In en, this message translates to:
+  /// **'Plaintext sync notice'**
+  String get backupPageSyncPlaintextConsentTitle;
+
+  /// Dialog body explaining plaintext sync risks and OSS security recommendations.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync content will be stored in plaintext on OSS, including conversations, attachments, and API keys in settings. Use a private OSS bucket with a RAM AccessKey limited to that bucket, and consider enabling SSE-OSS in the OSS console.'**
+  String get backupPageSyncPlaintextConsentBody;
+
+  /// Dialog confirmation button to accept plaintext sync and enable incremental sync.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand, enable sync'**
+  String get backupPageSyncPlaintextConsentConfirm;
+
+  /// Backup settings integrity result heading for files whose sizes differ.
+  ///
+  /// In en, this message translates to:
+  /// **'Size mismatch ({count})'**
+  String backupPageSyncVerifySizeMismatch(int count);
 
   /// Label for the optional User-Agent input used for WebDAV and S3 requests.
   ///
@@ -36437,7 +36749,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'ko', 'ru', 'tr', 'zh'].contains(locale.languageCode);
+      <String>['en', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -36462,12 +36774,6 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
-    case 'ko':
-      return AppLocalizationsKo();
-    case 'ru':
-      return AppLocalizationsRu();
-    case 'tr':
-      return AppLocalizationsTr();
     case 'zh':
       return AppLocalizationsZh();
   }

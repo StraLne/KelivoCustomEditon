@@ -21,6 +21,8 @@ import '../chat/chat_service.dart';
 import '../../../utils/app_directories.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import 'backup_cancel_token.dart';
+import '../sync/sync_capture.dart';
+import '../sync/sync_reset_hooks.dart';
 import 'backup_isolate_runner.dart';
 import 'backup_task_progress.dart';
 import 'cherry_direct_backup_reader.dart';
@@ -144,25 +146,28 @@ class CherryImporter {
           providers: importedProviders,
           assistants: importedAssistants,
         );
-    if (includeChats) {
-      // All fallible attachment preparation is complete. Publish chats and
-      // settings together, and acknowledge an empty result only at commit.
-      // The service can fail during post-commit cache refresh, so do not delete
-      // the prepared files on error: they may already belong to the new DB.
-      await chatService.commitParsedImport(
-        businessRepository: businessRepository,
-        overwrite: mode == RestoreMode.overwrite,
-        deleteUploads: false,
-        conversationBatches: prepared.conversationBatches,
-        messagesToAppend: prepared.messagesToAppend,
-        transformBusiness: transformBusiness,
-      );
-    } else {
-      await businessRepository.transformSnapshot(
-        transformBusiness,
-        writeReceipt: true,
-      );
-    }
+    await SyncCapture.runPaused(businessRepository.database, () async {
+      if (includeChats) {
+        // All fallible attachment preparation is complete. Publish chats and
+        // settings together, and acknowledge an empty result only at commit.
+        // The service can fail during post-commit cache refresh, so do not delete
+        // the prepared files on error: they may already belong to the new DB.
+        await chatService.commitParsedImport(
+          businessRepository: businessRepository,
+          overwrite: mode == RestoreMode.overwrite,
+          deleteUploads: false,
+          conversationBatches: prepared.conversationBatches,
+          messagesToAppend: prepared.messagesToAppend,
+          transformBusiness: transformBusiness,
+        );
+      } else {
+        await businessRepository.transformSnapshot(
+          transformBusiness,
+          writeReceipt: true,
+        );
+      }
+    });
+    await SyncResetHooks.notifyDataReplaced();
 
     return CherryImportResult(
       providers: scope.includes(BackupCategory.providers)

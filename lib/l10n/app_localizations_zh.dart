@@ -2223,7 +2223,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupPageS3Backup => 'S3 备份';
 
   @override
-  String get backupPageS3ServerSettings => 'S3 服务器设置';
+  String get backupPageS3ServerSettings => 'S3 / OSS 兼容存储';
 
   @override
   String get backupPageS3Endpoint => '端点';
@@ -2248,6 +2248,191 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupPageS3PathStyle => '路径风格（Path-style）';
+
+  @override
+  String get backupPageIncrementalSync => '增量同步';
+
+  @override
+  String get backupPageIncrementalSyncHint =>
+      '通过上方 S3/OSS 目的地同步会话、设置和文件。同步内容会以明文存放在 OSS。';
+
+  @override
+  String get backupPageSyncEnable => '启用增量同步';
+
+  @override
+  String get backupPageSyncNow => '立即同步';
+
+  @override
+  String get backupPageSyncUploadBaseline => '上传基线';
+
+  @override
+  String get backupPageSyncEnabled => '已启用';
+
+  @override
+  String get backupPageSyncDisabled => '未启用';
+
+  @override
+  String backupPageSyncLastRun(String time) {
+    return '上次同步：$time';
+  }
+
+  @override
+  String get backupPageSyncNeedsDestination => '请先保存 S3/OSS 目的地。';
+
+  @override
+  String get backupPageSyncBaselineUploaded => '基线快照已上传。';
+
+  @override
+  String get backupPageSyncRestoreSnapshot => '从远端快照导入';
+
+  @override
+  String get backupPageSyncSnapshotImported => '快照已导入。';
+
+  @override
+  String get backupPageSyncRecycleBin => '回收站';
+
+  @override
+  String get backupPageSyncRecycleBinEmpty => '回收站是空的';
+
+  @override
+  String get backupPageSyncRecycleBinRestore => '恢复';
+
+  @override
+  String get backupPageSyncRecycleBinNote =>
+      '仅保留应用内删除的文件；工作区终端里删除的文件只能在 30 天内通过远端删除记录恢复。';
+
+  @override
+  String backupPageSyncRecycleBinDays(int days) {
+    return '剩余 $days 天';
+  }
+
+  @override
+  String get backupPageSyncRecycleBinRestoreFailed => '恢复失败：目标位置已存在文件。';
+
+  @override
+  String get backupPageSyncFileCategories => '文件类别';
+
+  @override
+  String get backupPageS3CredentialsMigrationFailed =>
+      '无法将已保存的 S3/OSS 凭据迁移到安全存储，请重新输入 Access Key ID、Secret Access Key 和 Session Token。';
+
+  @override
+  String get backupPageSyncFileTooLarge => '文件过大，未同步';
+
+  @override
+  String get backupPageSyncFileBaselineReset =>
+      '数据已恢复或导入，文件同步基线已清空，下次文件同步会重新初始化。';
+
+  @override
+  String get backupPageSyncHistoryReinitialized => '本地同步历史已过期，已用最新远端快照重新初始化。';
+
+  @override
+  String get backupPageS3HttpsRequired =>
+      'S3/OSS 端点必须使用 HTTPS，请修改为 https:// 后重新保存。';
+
+  @override
+  String get backupPageSyncFirstUploadTitle => '首次文件上传';
+
+  @override
+  String get backupPageSyncFirstUploadBody =>
+      '首次文件同步将上传所选分类。请保持应用在前台并保持屏幕常亮；大量文件建议使用 Wi-Fi。可以取消，下次会继续。';
+
+  @override
+  String backupPageSyncFirstUploadTotal(int files, String size) {
+    return '$files 个文件 · $size';
+  }
+
+  @override
+  String get backupPageSyncFirstUploadCalculating => '正在统计文件…';
+
+  @override
+  String get backupPageSyncFirstUploadCancel => '取消';
+
+  @override
+  String get backupPageSyncFirstUploadContinue => '继续';
+
+  @override
+  String get backupPageSyncFirstUploadWifiRequired => '请先连接 Wi-Fi 再开始首次上传。';
+
+  @override
+  String get backupPageSyncCancelFileSync => '取消上传';
+
+  @override
+  String get backupPageSyncFileSyncCancelled => '已取消上传，剩余文件将在下次继续。';
+
+  @override
+  String get backupPageSyncProgressEnabling => '正在初始化同步并合并记录…';
+
+  @override
+  String get backupPageSyncProgressImporting => '正在下载并合并最新快照…';
+
+  @override
+  String get backupPageSyncVerify => '验证备份完整性';
+
+  @override
+  String get backupPageSyncVerifyHint => '比对哈希并列出哈希不符、缺失和多余项。可选择校验云端对象或本地文件。';
+
+  @override
+  String get backupPageSyncVerifyRemote => '验证云端文件';
+
+  @override
+  String get backupPageSyncVerifyLocal => '验证本地文件';
+
+  @override
+  String get backupPageSyncVerifyRunning => '正在验证备份完整性…';
+
+  @override
+  String get backupPageSyncVerifyNeedsSession => '请先启用增量同步再验证。';
+
+  @override
+  String get backupPageSyncVerifyResultTitle => '备份完整性结果';
+
+  @override
+  String backupPageSyncVerifyChecked(int count) {
+    return '已检查 $count 个文件';
+  }
+
+  @override
+  String get backupPageSyncVerifyOk => '未发现问题。';
+
+  @override
+  String backupPageSyncVerifyMissing(int count) {
+    return '缺失（$count）';
+  }
+
+  @override
+  String backupPageSyncVerifyExtra(int count) {
+    return '多余（$count）';
+  }
+
+  @override
+  String backupPageSyncLastError(String error) {
+    return '同步错误：$error';
+  }
+
+  @override
+  String get backupPageSyncFileIndexRollback =>
+      '远端文件索引版本低于本机基线，已暂停自动文件同步。请更新同步设置或用其他设备重建备份后继续。';
+
+  @override
+  String backupPageSyncFirstUploadDatabase(String size) {
+    return '数据库快照：$size';
+  }
+
+  @override
+  String get backupPageSyncPlaintextConsentTitle => '明文同步提示';
+
+  @override
+  String get backupPageSyncPlaintextConsentBody =>
+      '同步内容会以明文存放在 OSS，包含会话记录、附件和设置里的 API Key。请使用私有 OSS 桶和仅授权该桶的 RAM AccessKey，并建议在 OSS 控制台开启 SSE-OSS。';
+
+  @override
+  String get backupPageSyncPlaintextConsentConfirm => '我已了解，启用同步';
+
+  @override
+  String backupPageSyncVerifySizeMismatch(int count) {
+    return '大小不符（$count）';
+  }
 
   @override
   String get backupPageUserAgent => 'User-Agent';
@@ -22054,7 +22239,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backupPageS3Backup => 'S3 备份';
 
   @override
-  String get backupPageS3ServerSettings => 'S3 服务器设置';
+  String get backupPageS3ServerSettings => 'S3 / OSS 兼容存储';
 
   @override
   String get backupPageS3Endpoint => '端点';
@@ -22079,6 +22264,191 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupPageS3PathStyle => '路径风格（Path-style）';
+
+  @override
+  String get backupPageIncrementalSync => '增量同步';
+
+  @override
+  String get backupPageIncrementalSyncHint =>
+      '通过上方 S3/OSS 目的地同步会话、设置和文件。同步内容会以明文存放在 OSS。';
+
+  @override
+  String get backupPageSyncEnable => '启用增量同步';
+
+  @override
+  String get backupPageSyncNow => '立即同步';
+
+  @override
+  String get backupPageSyncUploadBaseline => '上传基线';
+
+  @override
+  String get backupPageSyncEnabled => '已启用';
+
+  @override
+  String get backupPageSyncDisabled => '未启用';
+
+  @override
+  String backupPageSyncLastRun(String time) {
+    return '上次同步：$time';
+  }
+
+  @override
+  String get backupPageSyncNeedsDestination => '请先保存 S3/OSS 目的地。';
+
+  @override
+  String get backupPageSyncBaselineUploaded => '基线快照已上传。';
+
+  @override
+  String get backupPageSyncRestoreSnapshot => '从远端快照导入';
+
+  @override
+  String get backupPageSyncSnapshotImported => '快照已导入。';
+
+  @override
+  String get backupPageSyncRecycleBin => '回收站';
+
+  @override
+  String get backupPageSyncRecycleBinEmpty => '回收站是空的';
+
+  @override
+  String get backupPageSyncRecycleBinRestore => '恢复';
+
+  @override
+  String get backupPageSyncRecycleBinNote =>
+      '仅保留应用内删除的文件；工作区终端里删除的文件只能在 30 天内通过远端删除记录恢复。';
+
+  @override
+  String backupPageSyncRecycleBinDays(int days) {
+    return '剩余 $days 天';
+  }
+
+  @override
+  String get backupPageSyncRecycleBinRestoreFailed => '恢复失败：目标位置已存在文件。';
+
+  @override
+  String get backupPageSyncFileCategories => '文件类别';
+
+  @override
+  String get backupPageS3CredentialsMigrationFailed =>
+      '无法将已保存的 S3/OSS 凭据迁移到安全存储，请重新输入 Access Key ID、Secret Access Key 和 Session Token。';
+
+  @override
+  String get backupPageSyncFileTooLarge => '文件过大，未同步';
+
+  @override
+  String get backupPageSyncFileBaselineReset =>
+      '数据已恢复或导入，文件同步基线已清空，下次文件同步会重新初始化。';
+
+  @override
+  String get backupPageSyncHistoryReinitialized => '本地同步历史已过期，已用最新远端快照重新初始化。';
+
+  @override
+  String get backupPageS3HttpsRequired =>
+      'S3/OSS 端点必须使用 HTTPS，请修改为 https:// 后重新保存。';
+
+  @override
+  String get backupPageSyncFirstUploadTitle => '首次文件上传';
+
+  @override
+  String get backupPageSyncFirstUploadBody =>
+      '首次文件同步将上传所选分类。请保持应用在前台并保持屏幕常亮；大量文件建议使用 Wi-Fi。可以取消，下次会继续。';
+
+  @override
+  String backupPageSyncFirstUploadTotal(int files, String size) {
+    return '$files 个文件 · $size';
+  }
+
+  @override
+  String get backupPageSyncFirstUploadCalculating => '正在统计文件…';
+
+  @override
+  String get backupPageSyncFirstUploadCancel => '取消';
+
+  @override
+  String get backupPageSyncFirstUploadContinue => '继续';
+
+  @override
+  String get backupPageSyncFirstUploadWifiRequired => '请先连接 Wi-Fi 再开始首次上传。';
+
+  @override
+  String get backupPageSyncCancelFileSync => '取消上传';
+
+  @override
+  String get backupPageSyncFileSyncCancelled => '已取消上传，剩余文件将在下次继续。';
+
+  @override
+  String get backupPageSyncProgressEnabling => '正在初始化同步并合并记录…';
+
+  @override
+  String get backupPageSyncProgressImporting => '正在下载并合并最新快照…';
+
+  @override
+  String get backupPageSyncVerify => '验证备份完整性';
+
+  @override
+  String get backupPageSyncVerifyHint => '比对哈希并列出哈希不符、缺失和多余项。可选择校验云端对象或本地文件。';
+
+  @override
+  String get backupPageSyncVerifyRemote => '验证云端文件';
+
+  @override
+  String get backupPageSyncVerifyLocal => '验证本地文件';
+
+  @override
+  String get backupPageSyncVerifyRunning => '正在验证备份完整性…';
+
+  @override
+  String get backupPageSyncVerifyNeedsSession => '请先启用增量同步再验证。';
+
+  @override
+  String get backupPageSyncVerifyResultTitle => '备份完整性结果';
+
+  @override
+  String backupPageSyncVerifyChecked(int count) {
+    return '已检查 $count 个文件';
+  }
+
+  @override
+  String get backupPageSyncVerifyOk => '未发现问题。';
+
+  @override
+  String backupPageSyncVerifyMissing(int count) {
+    return '缺失（$count）';
+  }
+
+  @override
+  String backupPageSyncVerifyExtra(int count) {
+    return '多余（$count）';
+  }
+
+  @override
+  String backupPageSyncLastError(String error) {
+    return '同步错误：$error';
+  }
+
+  @override
+  String get backupPageSyncFileIndexRollback =>
+      '远端文件索引版本低于本机基线，已暂停自动文件同步。请更新同步设置或用其他设备重建备份后继续。';
+
+  @override
+  String backupPageSyncFirstUploadDatabase(String size) {
+    return '数据库快照：$size';
+  }
+
+  @override
+  String get backupPageSyncPlaintextConsentTitle => '明文同步提示';
+
+  @override
+  String get backupPageSyncPlaintextConsentBody =>
+      '同步内容会以明文存放在 OSS，包含会话记录、附件和设置里的 API Key。请使用私有 OSS 桶和仅授权该桶的 RAM AccessKey，并建议在 OSS 控制台开启 SSE-OSS。';
+
+  @override
+  String get backupPageSyncPlaintextConsentConfirm => '我已了解，启用同步';
+
+  @override
+  String backupPageSyncVerifySizeMismatch(int count) {
+    return '大小不符（$count）';
+  }
 
   @override
   String get backupPageUserAgent => 'User-Agent';
@@ -41896,7 +42266,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupPageS3Backup => 'S3 備份';
 
   @override
-  String get backupPageS3ServerSettings => 'S3 伺服器設定';
+  String get backupPageS3ServerSettings => 'S3 / OSS 相容儲存';
 
   @override
   String get backupPageS3Endpoint => 'Endpoint（地址）';
@@ -41921,6 +42291,191 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupPageS3PathStyle => '路徑風格（Path-style）';
+
+  @override
+  String get backupPageIncrementalSync => '增量同步';
+
+  @override
+  String get backupPageIncrementalSyncHint =>
+      '透過上方 S3/OSS 目的地同步會話、設定和檔案。同步內容會以明文存放在 OSS。';
+
+  @override
+  String get backupPageSyncEnable => '啟用增量同步';
+
+  @override
+  String get backupPageSyncNow => '立即同步';
+
+  @override
+  String get backupPageSyncUploadBaseline => '上傳基線';
+
+  @override
+  String get backupPageSyncEnabled => '已啟用';
+
+  @override
+  String get backupPageSyncDisabled => '未啟用';
+
+  @override
+  String backupPageSyncLastRun(String time) {
+    return '上次同步：$time';
+  }
+
+  @override
+  String get backupPageSyncNeedsDestination => '請先儲存 S3/OSS 目的地。';
+
+  @override
+  String get backupPageSyncBaselineUploaded => '基線快照已上傳。';
+
+  @override
+  String get backupPageSyncRestoreSnapshot => '從遠端快照匯入';
+
+  @override
+  String get backupPageSyncSnapshotImported => '快照已匯入。';
+
+  @override
+  String get backupPageSyncRecycleBin => '回收站';
+
+  @override
+  String get backupPageSyncRecycleBinEmpty => '回收站是空的';
+
+  @override
+  String get backupPageSyncRecycleBinRestore => '還原';
+
+  @override
+  String get backupPageSyncRecycleBinNote =>
+      '僅保留應用內刪除的檔案；工作區終端裡刪除的檔案只能在 30 天內透過遠端刪除記錄還原。';
+
+  @override
+  String backupPageSyncRecycleBinDays(int days) {
+    return '剩餘 $days 天';
+  }
+
+  @override
+  String get backupPageSyncRecycleBinRestoreFailed => '還原失敗：目標位置已存在檔案。';
+
+  @override
+  String get backupPageSyncFileCategories => '檔案類別';
+
+  @override
+  String get backupPageS3CredentialsMigrationFailed =>
+      '無法將已儲存的 S3/OSS 憑證遷移到安全儲存，請重新輸入 Access Key ID、Secret Access Key 和 Session Token。';
+
+  @override
+  String get backupPageSyncFileTooLarge => '檔案過大，未同步';
+
+  @override
+  String get backupPageSyncFileBaselineReset =>
+      '資料已還原或匯入，檔案同步基線已清空，下次檔案同步會重新初始化。';
+
+  @override
+  String get backupPageSyncHistoryReinitialized => '本機同步歷史已過期，已用最新遠端快照重新初始化。';
+
+  @override
+  String get backupPageS3HttpsRequired =>
+      'S3/OSS 端點必須使用 HTTPS，請改為 https:// 後重新儲存。';
+
+  @override
+  String get backupPageSyncFirstUploadTitle => '首次檔案上傳';
+
+  @override
+  String get backupPageSyncFirstUploadBody =>
+      '首次檔案同步將上傳所選分類。請保持應用在前景並保持螢幕常亮；大量檔案建議使用 Wi-Fi。可以取消，下次會繼續。';
+
+  @override
+  String backupPageSyncFirstUploadTotal(int files, String size) {
+    return '$files 個檔案 · $size';
+  }
+
+  @override
+  String get backupPageSyncFirstUploadCalculating => '正在統計檔案…';
+
+  @override
+  String get backupPageSyncFirstUploadCancel => '取消';
+
+  @override
+  String get backupPageSyncFirstUploadContinue => '繼續';
+
+  @override
+  String get backupPageSyncFirstUploadWifiRequired => '請先連接 Wi-Fi 再開始首次上傳。';
+
+  @override
+  String get backupPageSyncCancelFileSync => '取消上傳';
+
+  @override
+  String get backupPageSyncFileSyncCancelled => '已取消上傳，剩餘檔案將在下次繼續。';
+
+  @override
+  String get backupPageSyncProgressEnabling => '正在初始化同步並合併記錄…';
+
+  @override
+  String get backupPageSyncProgressImporting => '正在下載並合併最新快照…';
+
+  @override
+  String get backupPageSyncVerify => '驗證備份完整性';
+
+  @override
+  String get backupPageSyncVerifyHint => '比對雜湊並列出雜湊不符、缺失和多余項。可選擇校驗雲端物件或本機檔案。';
+
+  @override
+  String get backupPageSyncVerifyRemote => '驗證雲端檔案';
+
+  @override
+  String get backupPageSyncVerifyLocal => '驗證本機檔案';
+
+  @override
+  String get backupPageSyncVerifyRunning => '正在驗證備份完整性…';
+
+  @override
+  String get backupPageSyncVerifyNeedsSession => '請先啟用增量同步再驗證。';
+
+  @override
+  String get backupPageSyncVerifyResultTitle => '備份完整性結果';
+
+  @override
+  String backupPageSyncVerifyChecked(int count) {
+    return '已檢查 $count 個檔案';
+  }
+
+  @override
+  String get backupPageSyncVerifyOk => '未發現問題。';
+
+  @override
+  String backupPageSyncVerifyMissing(int count) {
+    return '缺失（$count）';
+  }
+
+  @override
+  String backupPageSyncVerifyExtra(int count) {
+    return '多餘（$count）';
+  }
+
+  @override
+  String backupPageSyncLastError(String error) {
+    return '同步錯誤：$error';
+  }
+
+  @override
+  String get backupPageSyncFileIndexRollback =>
+      '遠端檔案索引版本低於本機基線，已暫停自動檔案同步。請更新同步設定或用其他裝置重建備份後繼續。';
+
+  @override
+  String backupPageSyncFirstUploadDatabase(String size) {
+    return '資料庫快照：$size';
+  }
+
+  @override
+  String get backupPageSyncPlaintextConsentTitle => '明文同步提示';
+
+  @override
+  String get backupPageSyncPlaintextConsentBody =>
+      '同步內容會以明文存放在 OSS，包含會話記錄、附件和設定裡的 API Key。請使用私有 OSS 桶和僅授權該桶的 RAM AccessKey，並建議在 OSS 控制台開啟 SSE-OSS。';
+
+  @override
+  String get backupPageSyncPlaintextConsentConfirm => '我已了解，啟用同步';
+
+  @override
+  String backupPageSyncVerifySizeMismatch(int count) {
+    return '大小不符（$count）';
+  }
 
   @override
   String get backupPageUserAgent => 'User-Agent';

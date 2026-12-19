@@ -101,6 +101,7 @@ class _GatedCompressionRepository extends CompressionRepository {
 class _GatedChatRepository extends ChatDatabaseRepository {
   _GatedChatRepository(this.database, File file)
     : super(database, databaseFile: file);
+  @override
   final AppDatabase database;
   bool failAssetGc = false;
   int assetGcFailures = 0;

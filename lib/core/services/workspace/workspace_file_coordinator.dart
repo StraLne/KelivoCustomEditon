@@ -75,6 +75,14 @@ class WorkspaceFileCoordinator {
     }
   }
 
+  /// Whether any pending operation overlaps [path].
+  static Future<bool> isLocked(String path) async {
+    if (_pending.isEmpty) return false;
+    final keys = await _resolveKeys([path]);
+    final probe = _FileOperation(keys, const <String>{});
+    return _pending.any(probe.overlaps);
+  }
+
   static Future<Set<String>> _resolveKeys(Iterable<String> paths) async {
     final resolved = await Future.wait(
       paths.map(WorkspacePaths.resolveHostPath),

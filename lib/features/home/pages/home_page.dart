@@ -57,6 +57,7 @@ import '../../../core/providers/message_favorites_provider.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/providers/sync_provider.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/services/api/response_speed.dart';
 import '../../../core/providers/assistant_provider.dart';
@@ -643,6 +644,16 @@ class _HomePageState extends State<HomePage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _controller.onAppLifecycleStateChanged(state);
+    if (mounted) {
+      final sync = context.read<SyncProvider>();
+      if (state == AppLifecycleState.resumed) {
+        sync.onForeground();
+      } else if (PlatformUtils.isMobileTarget) {
+        // Desktop keeps syncing while minimized or hidden to the tray; mobile
+        // only syncs while the app is in the foreground.
+        sync.onBackground();
+      }
+    }
     if (state == AppLifecycleState.resumed) _readIncomingShares();
   }
 

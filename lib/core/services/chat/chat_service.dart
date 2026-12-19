@@ -23,6 +23,7 @@ import '../../../features/intelligent_ui/runtime/ui_surface_state.dart';
 import '../../database/composer_draft_store.dart';
 import '../../models/conversation_prompt_settings.dart';
 import '../world_book_activation.dart';
+import '../sync/sync_capture.dart';
 import '../../../utils/utf16_safe_cut.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -3510,12 +3511,34 @@ class ChatService extends ChangeNotifier {
 
   Future<BackupMergeReport> mergeDatabaseSnapshot(File snapshotFile) async {
     if (!_initialized) await init();
-    final report = await _repo.mergeBackupSnapshot(snapshotFile);
+    final report = await SyncCapture.runPaused(
+      _repo.database,
+      () => _repo.mergeBackupSnapshot(snapshotFile),
+    );
     _clearPersistedMessageCache();
     await _backfillAssetReferencesForCurrentRoot();
     await _loadConversationsCache();
     notifyListeners();
     return report;
+  }
+
+  int _externalSyncRevision = 0;
+  int get externalSyncRevision => _externalSyncRevision;
+  Set<String> _externalSyncConversationIds = const <String>{};
+  Set<String> get externalSyncConversationIds => _externalSyncConversationIds;
+
+  /// Reloads caches after incremental sync applied rows directly to the
+  /// database while the app was running. The open conversation reloads when it
+  /// is one of [conversationIds].
+  Future<void> reloadAfterExternalSync({
+    Iterable<String> conversationIds = const <String>[],
+  }) async {
+    if (!_initialized) await init();
+    _clearPersistedMessageCache();
+    await _loadConversationsCache();
+    _externalSyncConversationIds = conversationIds.toSet();
+    _externalSyncRevision++;
+    notifyListeners();
   }
 
   /// Chats-only merge/restore follow-up for imported conversations.

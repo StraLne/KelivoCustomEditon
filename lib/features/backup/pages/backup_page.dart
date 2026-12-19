@@ -37,6 +37,7 @@ import '../backup_restart_dialog.dart';
 import '../widgets/backup_reminder_helpers.dart';
 import '../widgets/backup_scope_tile.dart';
 import '../widgets/backup_encryption_tile.dart';
+import '../widgets/sync_settings_card.dart';
 import '../widgets/storage_migration_notice_button.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
@@ -2331,11 +2332,14 @@ mixin _ServerSettingsSave<T extends StatefulWidget> on State<T> {
     try {
       await write();
       if (mounted && route?.isCurrent == true) Navigator.of(context).pop();
-    } on BackupSettingsSaveException {
+    } on BackupSettingsSaveException catch (error) {
       if (mounted && route?.isCurrent == true) {
+        final l10n = AppLocalizations.of(context)!;
         showAppSnackBar(
           context,
-          message: AppLocalizations.of(context)!.backupPageSettingsSaveFailed,
+          message: error.reason == 's3_https_required'
+              ? l10n.backupPageS3HttpsRequired
+              : l10n.backupPageSettingsSaveFailed,
           type: NotificationType.error,
         );
       }
@@ -2700,6 +2704,28 @@ class _S3SettingsPageState extends State<_S3SettingsPage>
                       ),
                     ],
                   ),
+                  if (widget.settings.s3CredentialMigrationFailed) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.backupPageS3CredentialsMigrationFailed,
+                      style: TextStyle(fontSize: 12, color: cs.error),
+                    ),
+                  ],
+                  if (S3Config.endpointError(_endpointCtrl.text) ==
+                      'https_required') ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.backupPageS3HttpsRequired,
+                      style: TextStyle(fontSize: 12, color: cs.error),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  _IosOutlineButton(
+                    label: l10n.backupPageTestConnection,
+                    onTap: _testConnection,
+                  ),
+                  const SizedBox(height: 12),
+                  SyncSettingsCard(destination: widget.settings.s3Config),
                 ],
               ),
             ),
@@ -2719,22 +2745,39 @@ class _S3SettingsPageState extends State<_S3SettingsPage>
     );
   }
 
-  Future<void> _save() async {
-    final newCfg = S3Config(
-      endpoint: _endpointCtrl.text.trim(),
-      region: _regionCtrl.text.trim().isEmpty
-          ? 'us-east-1'
-          : _regionCtrl.text.trim(),
-      bucket: _bucketCtrl.text.trim(),
-      accessKeyId: _accessKeyCtrl.text.trim(),
-      secretAccessKey: _secretKeyCtrl.text,
-      sessionToken: _sessionTokenCtrl.text,
-      prefix: _prefixCtrl.text.trim().isEmpty
-          ? 'kelivo_backups'
-          : _prefixCtrl.text.trim(),
-      pathStyle: _pathStyle,
-      userAgent: _userAgentCtrl.text.trim(),
+  S3Config _formConfig() => S3Config(
+    endpoint: _endpointCtrl.text.trim(),
+    region: _regionCtrl.text.trim().isEmpty
+        ? 'us-east-1'
+        : _regionCtrl.text.trim(),
+    bucket: _bucketCtrl.text.trim(),
+    accessKeyId: _accessKeyCtrl.text.trim(),
+    secretAccessKey: _secretKeyCtrl.text,
+    sessionToken: _sessionTokenCtrl.text,
+    prefix: _prefixCtrl.text.trim().isEmpty
+        ? 'kelivo_backups'
+        : _prefixCtrl.text.trim(),
+    pathStyle: _pathStyle,
+    userAgent: _userAgentCtrl.text.trim(),
+  );
+
+  Future<void> _testConnection() async {
+    final provider = context.read<S3BackupProvider>();
+    await provider.test(_formConfig());
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final rawMessage = provider.message;
+    showAppSnackBar(
+      context,
+      message: rawMessage ?? l10n.backupPageTestDone,
+      type: rawMessage != null && rawMessage != 'OK'
+          ? NotificationType.error
+          : NotificationType.success,
     );
+  }
+
+  Future<void> _save() async {
+    final newCfg = _formConfig();
     await saveAndClose(
       () => widget.settings.updateS3Config(
         (current) => newCfg.copyWith(scope: current.scope),

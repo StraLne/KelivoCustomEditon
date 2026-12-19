@@ -1,3 +1,4 @@
+import '../models/backup.dart' show S3Config;
 import '../models/backup_scope.dart';
 import 'backup_content_filter.dart';
 import 'backup_portability.dart';
@@ -76,8 +77,16 @@ final class BusinessRestoreService {
 
   static Map<String, Object?> _portablePreferences(
     Map<String, Object?> values,
-  ) => {...values}
-    ..removeWhere(
-      (key, _) => BackupPortability.devicePreferenceKeys.contains(key),
-    );
+  ) {
+    final result = {...values}
+      ..removeWhere(
+        (key, _) => BackupPortability.devicePreferenceKeys.contains(key),
+      );
+    if (result.containsKey('s3_config_v1')) {
+      result['s3_config_v1'] = S3Config.scrubStoredCredentials(
+        result['s3_config_v1'],
+      );
+    }
+    return result;
+  }
 }

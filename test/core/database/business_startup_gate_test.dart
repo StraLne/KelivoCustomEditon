@@ -9,6 +9,7 @@ import 'package:Kelivo/core/database/business_migration_engine.dart';
 import 'package:Kelivo/core/database/business_repository.dart';
 import 'package:Kelivo/core/database/business_startup_gate.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
+import 'package:Kelivo/core/services/sync/sync_config.dart';
 
 void main() {
   late AppDatabase database;
@@ -196,6 +197,31 @@ void main() {
       expect(jsonDecode(preferences.getString('assistants_v1')!), [source]);
       expect(await repository.hasMigrationReceipt(), isTrue);
       assistants.dispose();
+    },
+  );
+
+  test(
+    'repairs legacy sync_config_v1 stored as a raw object preference',
+    () async {
+      await repository.writeMigrationReceipt();
+      const raw =
+          '{"endpoint":"https://oss.example","bucket":"bucket","mode":"incremental","enabled":true}';
+      await database.customStatement(
+        'INSERT INTO preference_rows (key, value, updated_at) '
+        "VALUES ('sync_config_v1', ?, 1);",
+        [raw],
+      );
+
+      final preferences = await BusinessStartupGate.migrateAndLoad(
+        repository: repository,
+        legacyPreferences: _LegacyPreferences({'flutter_log_enabled_v1': true}),
+      );
+
+      expect(preferences.getString('sync_config_v1'), raw);
+      expect(await repository.getPreference('sync_config_v1'), raw);
+      final loaded = await SyncConfigStore.load(database);
+      expect(loaded.endpoint, 'https://oss.example');
+      expect(loaded.mode, SyncMode.incremental);
     },
   );
 

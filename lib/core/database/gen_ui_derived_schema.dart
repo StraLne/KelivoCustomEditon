@@ -177,9 +177,12 @@ abstract final class GenUiDerivedSchema {
     if (columns.length != 1 || columns.single['name'] != 'search_text') {
       throw StateError('index_schema:$searchTable');
     }
+    // Sync capture triggers are runtime local-state triggers attached to
+    // captured tables; they are not part of the derived GenUI schema.
     final actual = database.select(
       "SELECT name, tbl_name, sql FROM sqlite_schema WHERE type = 'trigger' "
-      "AND (tbl_name = ? OR name GLOB 'gen_ui_*');",
+      "AND (tbl_name = ? OR name GLOB 'gen_ui_*') "
+      "AND name NOT GLOB 'sync_capture_*';",
       [stateTable],
     );
     if (actual.length != _triggers.length) {

@@ -1165,7 +1165,7 @@
   "backupPageWebDavBackup": "WebDAV Backup",
   "backupPageWebDavServerSettings": "WebDAV Server Settings",
   "backupPageS3Backup": "S3 Backup",
-  "backupPageS3ServerSettings": "S3 Settings",
+  "backupPageS3ServerSettings": "S3 / OSS Compatible Storage",
   "backupPageS3Endpoint": "Endpoint",
   "backupPageS3Region": "Region",
   "backupPageS3Bucket": "Bucket",
@@ -1174,6 +1174,238 @@
   "backupPageS3SessionToken": "Session Token (Optional)",
   "backupPageS3Prefix": "Prefix",
   "backupPageS3PathStyle": "Path-style addressing",
+  "backupPageIncrementalSync": "Incremental sync",
+  "@backupPageIncrementalSync": {
+    "description": "Backup settings: title of the incremental sync card below the S3/OSS destination."
+  },
+  "backupPageIncrementalSyncHint": "Sync conversations, settings, and files through the S3/OSS destination above. Sync content is stored in plaintext on OSS.",
+  "@backupPageIncrementalSyncHint": {
+    "description": "Backup settings: explanation under the incremental sync title."
+  },
+  "backupPageSyncEnable": "Enable incremental sync",
+  "@backupPageSyncEnable": {
+    "description": "Backup settings: switch label that starts or stops incremental sync."
+  },
+  "backupPageSyncNow": "Sync now",
+  "@backupPageSyncNow": {
+    "description": "Backup settings: button that runs an incremental sync immediately."
+  },
+  "backupPageSyncUploadBaseline": "Upload baseline",
+  "@backupPageSyncUploadBaseline": {
+    "description": "Backup settings: button that uploads a baseline database snapshot."
+  },
+  "backupPageSyncEnabled": "Enabled",
+  "@backupPageSyncEnabled": {
+    "description": "Backup settings: incremental sync is on."
+  },
+  "backupPageSyncDisabled": "Disabled",
+  "@backupPageSyncDisabled": {
+    "description": "Backup settings: incremental sync is off."
+  },
+  "backupPageSyncLastRun": "Last sync: {time}",
+  "@backupPageSyncLastRun": {
+    "description": "Backup settings: time of the last incremental sync run.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "backupPageSyncNeedsDestination": "Save the S3/OSS destination first.",
+  "@backupPageSyncNeedsDestination": {
+    "description": "Backup settings: incremental sync cannot start without a saved destination."
+  },
+  "backupPageSyncBaselineUploaded": "Baseline snapshot uploaded.",
+  "@backupPageSyncBaselineUploaded": {
+    "description": "Backup settings: confirmation after uploading a baseline snapshot."
+  },
+  "backupPageSyncRestoreSnapshot": "Import latest snapshot",
+  "@backupPageSyncRestoreSnapshot": {
+    "description": "Backup settings: button that imports the latest remote baseline snapshot on a new device."
+  },
+  "backupPageSyncSnapshotImported": "Snapshot imported.",
+  "@backupPageSyncSnapshotImported": {
+    "description": "Backup settings: confirmation after importing a baseline snapshot."
+  },
+  "backupPageSyncRecycleBin": "Recycle bin",
+  "@backupPageSyncRecycleBin": {
+    "description": "Backup settings: title of the sync file recycle bin dialog and the button that opens it."
+  },
+  "backupPageSyncRecycleBinEmpty": "Recycle bin is empty",
+  "@backupPageSyncRecycleBinEmpty": {
+    "description": "Backup settings: empty state of the sync file recycle bin."
+  },
+  "backupPageSyncRecycleBinRestore": "Restore",
+  "@backupPageSyncRecycleBinRestore": {
+    "description": "Backup settings: button that restores a file from the sync recycle bin to its original path."
+  },
+  "backupPageSyncRecycleBinNote": "Only files deleted by the app are kept. Files removed in the workspace terminal can only be restored from the remote deletion record within 30 days.",
+  "@backupPageSyncRecycleBinNote": {
+    "description": "Backup settings: explanation of what the sync recycle bin covers."
+  },
+  "backupPageSyncRecycleBinDays": "{days} days left",
+  "@backupPageSyncRecycleBinDays": {
+    "description": "Backup settings: remaining days before a recycle bin entry is permanently removed.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPageSyncRecycleBinRestoreFailed": "Restore failed: a file already exists at the destination.",
+  "@backupPageSyncRecycleBinRestoreFailed": {
+    "description": "Backup settings: restore from the sync recycle bin was refused because the original path is occupied."
+  },
+  "backupPageSyncFileCategories": "File categories",
+  "@backupPageSyncFileCategories": {
+    "description": "Backup settings: heading above the file-category switches that control which asset roots incremental file sync scans."
+  },
+  "backupPageS3CredentialsMigrationFailed": "Could not move the saved S3/OSS credentials into secure storage. Please re-enter the Access Key ID, Secret Access Key, and Session Token.",
+  "@backupPageS3CredentialsMigrationFailed": {
+    "description": "Backup settings, S3/OSS card: shown when legacy credentials in the S3 configuration could not be migrated into secure storage and must be re-entered."
+  },
+  "backupPageSyncFileTooLarge": "File too large, not synced",
+  "@backupPageSyncFileTooLarge": {
+    "description": "Chat message attachment placeholder: the file exceeds the incremental file-sync 50 MB limit and was not transferred."
+  },
+  "backupPageSyncFileBaselineReset": "Data was restored or imported. The file sync baseline was cleared and will re-initialize on the next file sync.",
+  "@backupPageSyncFileBaselineReset": {
+    "description": "Backup settings, incremental sync card: shown after a restore or import cleared the local file-sync baseline so the next file sync re-initializes it."
+  },
+  "backupPageSyncHistoryReinitialized": "Local sync history expired. Re-initialized from the latest remote snapshot.",
+  "@backupPageSyncHistoryReinitialized": {
+    "description": "Backup settings, incremental sync card: shown after the local device fell behind the 30-day operation-log retention and was re-initialized from the latest remote snapshot."
+  },
+  "backupPageS3HttpsRequired": "S3/OSS endpoints must use HTTPS. Change the endpoint to https:// and save again.",
+  "@backupPageS3HttpsRequired": {
+    "description": "Backup settings, S3/OSS card: shown when the endpoint is a plain HTTP URL that is not allowed; asks the user to change it to HTTPS."
+  },
+  "backupPageSyncFirstUploadTitle": "Initial file upload",
+  "@backupPageSyncFirstUploadTitle": {
+    "description": "Incremental sync first-enable dialog title shown before the first full file upload."
+  },
+  "backupPageSyncFirstUploadBody": "The first file sync uploads the selected categories. Keep the app in the foreground and keep the screen on. Wi-Fi is recommended for large uploads. You can cancel and it will resume next time.",
+  "@backupPageSyncFirstUploadBody": {
+    "description": "Incremental sync first-enable dialog body explaining foreground, Wi-Fi and screen-on requirements plus resumable cancel."
+  },
+  "backupPageSyncFirstUploadTotal": "{files} files · {size}",
+  "@backupPageSyncFirstUploadTotal": {
+    "description": "Incremental sync first-enable dialog total or per-category size.",
+    "placeholders": {
+      "files": {"type": "int"},
+      "size": {"type": "String"}
+    }
+  },
+  "backupPageSyncFirstUploadCalculating": "Calculating files…",
+  "@backupPageSyncFirstUploadCalculating": {
+    "description": "Incremental sync first-enable dialog text while scanning file sizes."
+  },
+  "backupPageSyncFirstUploadCancel": "Cancel",
+  "@backupPageSyncFirstUploadCancel": {
+    "description": "Incremental sync first-enable dialog button that cancels enabling."
+  },
+  "backupPageSyncFirstUploadContinue": "Continue",
+  "@backupPageSyncFirstUploadContinue": {
+    "description": "Incremental sync first-enable dialog button that starts the initial upload."
+  },
+  "backupPageSyncFirstUploadWifiRequired": "Connect to Wi-Fi before starting the initial upload.",
+  "@backupPageSyncFirstUploadWifiRequired": {
+    "description": "Incremental sync card error shown when the first upload is attempted without Wi-Fi or Ethernet on mobile."
+  },
+  "backupPageSyncCancelFileSync": "Cancel upload",
+  "@backupPageSyncCancelFileSync": {
+    "description": "Incremental sync card button shown while a file sync round is running to cancel and resume next time."
+  },
+  "backupPageSyncFileSyncCancelled": "Upload cancelled. Remaining files will continue next time.",
+  "@backupPageSyncFileSyncCancelled": {
+    "description": "Incremental sync card confirmation after cancelling a running file sync."
+  },
+  "backupPageSyncProgressEnabling": "Initializing sync and merging records…",
+  "@backupPageSyncProgressEnabling": {
+    "description": "Blocking progress dialog shown while incremental sync opens its session and merges the first records."
+  },
+  "backupPageSyncProgressImporting": "Downloading and merging the latest snapshot…",
+  "@backupPageSyncProgressImporting": {
+    "description": "Blocking progress dialog shown while a new device downloads and merges the latest remote baseline snapshot."
+  },
+  "backupPageSyncVerify": "Verify backup integrity",
+  "@backupPageSyncVerify": {
+    "description": "Backup settings, incremental sync card: button that opens the integrity verification mode choice."
+  },
+  "backupPageSyncVerifyHint": "Compare hashes and report mismatched, missing, and extra entries. Choose the cloud objects or local files.",
+  "@backupPageSyncVerifyHint": {
+    "description": "Backup settings, integrity verification dialog: explanation of the two modes."
+  },
+  "backupPageSyncVerifyRemote": "Verify cloud files",
+  "@backupPageSyncVerifyRemote": {
+    "description": "Backup settings, integrity verification dialog: verify remote index against downloaded cloud objects."
+  },
+  "backupPageSyncVerifyLocal": "Verify local files",
+  "@backupPageSyncVerifyLocal": {
+    "description": "Backup settings, integrity verification dialog: verify local files against the remote index."
+  },
+  "backupPageSyncVerifyRunning": "Verifying backup integrity…",
+  "@backupPageSyncVerifyRunning": {
+    "description": "Backup settings, blocking progress dialog while verifying file hashes."
+  },
+  "backupPageSyncVerifyNeedsSession": "Enable incremental sync before verifying.",
+  "@backupPageSyncVerifyNeedsSession": {
+    "description": "Backup settings message when integrity verification is requested without an active sync session."
+  },
+  "backupPageSyncVerifyResultTitle": "Backup integrity result",
+  "@backupPageSyncVerifyResultTitle": {
+    "description": "Backup settings dialog title for integrity verification results."
+  },
+  "backupPageSyncVerifyChecked": "Checked {count} files",
+  "@backupPageSyncVerifyChecked": {
+    "description": "Backup settings integrity result: number of files checked.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "backupPageSyncVerifyOk": "No problems found.",
+  "@backupPageSyncVerifyOk": {
+    "description": "Backup settings integrity result: no mismatched, missing, or extra entries."
+  },
+  "backupPageSyncVerifyMissing": "Missing ({count})",
+  "@backupPageSyncVerifyMissing": {
+    "description": "Backup settings integrity result heading for entries missing locally or in the cloud.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "backupPageSyncVerifyExtra": "Extra ({count})",
+  "@backupPageSyncVerifyExtra": {
+    "description": "Backup settings integrity result heading for local files or cloud objects absent from the index.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "backupPageSyncLastError": "Sync error: {error}",
+  "@backupPageSyncLastError": {
+    "description": "Backup settings incremental sync card: latest sync failure text.",
+    "placeholders": {"error": {"type": "String"}}
+  },
+  "backupPageSyncFileIndexRollback": "The remote file index is older than this device's baseline, so automatic file sync is paused. Update sync settings or another device's backup to continue.",
+  "@backupPageSyncFileIndexRollback": {
+    "description": "Backup settings incremental sync card: shown when the remote file index version is lower than the local baseline and automatic file sync stops."
+  },
+  "backupPageSyncFirstUploadDatabase": "Database snapshot: {size}",
+  "@backupPageSyncFirstUploadDatabase": {
+    "description": "Incremental sync first-enable dialog line showing the database snapshot size included in the first upload.",
+    "placeholders": {"size": {"type": "String"}}
+  },
+  "backupPageSyncPlaintextConsentTitle": "Plaintext sync notice",
+  "@backupPageSyncPlaintextConsentTitle": {
+    "description": "Dialog title warning that incremental sync stores data in plaintext on OSS."
+  },
+  "backupPageSyncPlaintextConsentBody": "Sync content will be stored in plaintext on OSS, including conversations, attachments, and API keys in settings. Use a private OSS bucket with a RAM AccessKey limited to that bucket, and consider enabling SSE-OSS in the OSS console.",
+  "@backupPageSyncPlaintextConsentBody": {
+    "description": "Dialog body explaining plaintext sync risks and OSS security recommendations."
+  },
+  "backupPageSyncPlaintextConsentConfirm": "I understand, enable sync",
+  "@backupPageSyncPlaintextConsentConfirm": {
+    "description": "Dialog confirmation button to accept plaintext sync and enable incremental sync."
+  },
+  "backupPageSyncVerifySizeMismatch": "Size mismatch ({count})",
+  "@backupPageSyncVerifySizeMismatch": {
+    "description": "Backup settings integrity result heading for files whose sizes differ.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "backupPageUserAgent": "User-Agent",
   "backupPageUserAgentHint": "Optional",
   "backupPageSave": "Save",

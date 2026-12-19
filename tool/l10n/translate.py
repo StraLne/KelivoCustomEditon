@@ -25,19 +25,9 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 ARB = ROOT / 'lib/l10n'
 STATE = Path(__file__).resolve().parent / 'state'
-LANGUAGES = {'ru': 'Russian', 'ko': 'Korean', 'tr': 'Turkish',
-             'zh_Hant': 'Traditional Chinese'}
+LANGUAGES = {'zh_Hant': 'Traditional Chinese'}
 PROMPT_VERSION = 1
 GLOSSARY = {
-    'ru': 'assistant=ассистент; provider=провайдер; model=модель; conversation=чат; '
-          'workspace=рабочая область; backup=резервная копия; tool=инструмент; '
-          'context window=контекстное окно; reasoning=рассуждение; token=токен',
-    'ko': 'assistant=어시스턴트; provider=공급자; model=모델; conversation=대화; '
-          'workspace=작업 공간; backup=백업; tool=도구; context=컨텍스트; '
-          'reasoning=추론; token=토큰',
-    'tr': 'assistant=asistan; provider=sağlayıcı; model=model; conversation=sohbet; '
-          'workspace=çalışma alanı; backup=yedek; tool=araç; context=bağlam; '
-          'reasoning=akıl yürütme; token=token',
     'zh_Hant': 'Use natural Traditional Chinese UI terminology. Keep API, MCP, '
                'WebDAV, TTS, ASR and product names unchanged.',
 }
@@ -52,10 +42,8 @@ Do not translate metadata. Do not add explanations or additional keys.
 Use concise, idiomatic, consistent UI wording. Preserve every condition, negation,
 number, and destructive-action warning. Do not invent functionality.
 Flutter ICU: use {name}, NOT ${name}, and use {count}, NOT # inside plurals.
-Keep all plural arguments and the other branch. Russian needs one/few/many/other;
-Korean can use other. In Flutter =1 and one share a branch, as do =0/zero and
-=2/two: NEVER include both aliases in one plural. Translate an English =1 branch
-into Russian one with the numeric variable, not a hardcoded 1 (21 must stay 21).
+Keep all plural arguments and the other branch. In Flutter =1 and one share a
+branch, as do =0/zero and =2/two: NEVER include both aliases in one plural.
 Keep meaningful zero/no-items text. Preserve select selectors. Avoid ICU apostrophe
 escaping because this app does not enable use-escaping. Strings may contain ordinary
 apostrophes. Do not introduce braces other than the existing message placeholders
@@ -148,11 +136,6 @@ def validate(en, translated, locale=None):
         raise RuntimeError('Flutter message validation failed: ' + result.stderr[-1500:])
     errors = loads(result.stdout)
     for key, value in translated.items():
-        if locale in ('ru', 'ko', 'tr'):
-            unexpected = set(re.findall(r'[\u3400-\u9fff]', value)) - set(
-                re.findall(r'[\u3400-\u9fff]', en[key]))
-            if unexpected:
-                errors[key] = 'Translate the remaining Chinese words into the target language'
         # These embedded examples are executable/parseable data, not prose.
         for url in re.findall(r'https?://[^\s<>"\']+', en[key]):
             if url not in value:

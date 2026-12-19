@@ -32,6 +32,8 @@ import '../../models/chat_message.dart';
 import '../../models/message_part.dart';
 import '../../models/conversation.dart';
 import '../chat/chat_service.dart';
+import '../sync/sync_capture.dart';
+import '../sync/sync_reset_hooks.dart';
 import '../storage/attachment_file_lock.dart';
 import '../workspace/workspace_file_coordinator.dart';
 import '../migration/legacy_message_content_decoder.dart';
@@ -821,6 +823,58 @@ class DataSync {
     cancelToken: cancelToken,
   );
 
+  /// Assembles an ordinary whole-backup archive from an existing database
+  /// snapshot file and a directory tree of asset roots (used by incremental
+  /// cloud export).
+  static Future<PreparedBackupArchive> assembleSnapshotArchive({
+    required File snapshotFile,
+    required Map<String, String> assetRootPaths,
+    required String appVersion,
+    required BackupScope scope,
+    BackupProgressSink? onProgress,
+    BackupCancelToken? cancelToken,
+  }) {
+    return _prepareBackupArchive(
+      includeChats: true,
+      includeFiles: true,
+      scope: scope,
+      exportSettings: () async {
+        final database = AppDatabase.open(file: snapshotFile);
+        try {
+          return await exportBusinessSettingsFrom(
+            BusinessRepository(database),
+            scope: scope,
+          );
+        } finally {
+          await database.close();
+        }
+      },
+      snapshotDatabase: (destination) async {
+        await snapshotFile.copy(destination.path);
+        final database = AppDatabase.open(file: destination);
+        try {
+          final conversations = await database
+              .customSelect('SELECT COUNT(*) AS n FROM conversation_rows;')
+              .getSingle();
+          final messages = await database
+              .customSelect('SELECT COUNT(*) AS n FROM message_rows;')
+              .getSingle();
+          return (
+            schemaVersion: AppDatabase.currentSchemaVersion,
+            conversationCount: conversations.read<int>('n'),
+            messageCount: messages.read<int>('n'),
+          );
+        } finally {
+          await database.close();
+        }
+      },
+      assetRootPathsOverride: assetRootPaths,
+      appVersionOverride: appVersion,
+      onProgress: onProgress,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Packs a backup archive from whichever database and settings the caller
   /// supplies.
   ///
@@ -836,6 +890,8 @@ class DataSync {
     BackupScope scope = const BackupScope(),
     required _BackupSettingsSource exportSettings,
     required _BackupDatabaseSource snapshotDatabase,
+    Map<String, String>? assetRootPathsOverride,
+    String? appVersionOverride,
     BackupProgressSink? onProgress,
     BackupCancelToken? cancelToken,
   }) async {
@@ -968,20 +1024,30 @@ class DataSync {
                 ),
               );
       }
-      final packageInfo = await PackageInfo.fromPlatform();
-      final appVersion = packageInfo.buildNumber.trim().isEmpty
-          ? packageInfo.version
-          : '${packageInfo.version}+${packageInfo.buildNumber}';
+      final String appVersion;
+      if (appVersionOverride != null) {
+        appVersion = appVersionOverride;
+      } else {
+        final packageInfo = await PackageInfo.fromPlatform();
+        appVersion = packageInfo.buildNumber.trim().isEmpty
+            ? packageInfo.version
+            : '${packageInfo.version}+${packageInfo.buildNumber}';
+      }
       final manifestFile = File(p.join(workDir.path, '_bk_manifest.json'));
       manifestTmp = manifestFile;
 
       // Resolve directory paths (need AppDirectories on main isolate).
       // Join against the app-data root instead of the ensure-creating
       // helpers so a backup does not mkdir empty live roots.
-      final appData = await AppDirectories.getContentDirectory();
-      final assetRootPaths = {
-        for (final name in _assetRootNames) name: p.join(appData.path, name),
-      };
+      final Map<String, String> assetRootPaths;
+      if (assetRootPathsOverride != null) {
+        assetRootPaths = assetRootPathsOverride;
+      } else {
+        final appData = await AppDirectories.getContentDirectory();
+        assetRootPaths = {
+          for (final name in _assetRootNames) name: p.join(appData.path, name),
+        };
+      }
       final manifestPath = manifestFile.path;
       final settingsPath = settingsFile.path;
       final databasePath = includeChats ? databaseTmp!.path : null;
@@ -2473,7 +2539,7 @@ class DataSync {
         prompt: onForwardCompatibility,
         allowUnverifiedForwardCompatible: allowUnverifiedForwardCompatible,
       );
-      await _restoreFromBackupFile(
+      Future<void> runRestore() => _restoreFromBackupFile(
         readable,
         cfg,
         mode: mode,
@@ -2481,6 +2547,13 @@ class DataSync {
         cancelToken: cancelToken,
         allowUnverifiedForwardCompatible: allowUnverified,
       );
+      final repoDatabase = chatService.chatRepositoryOrNull?.database;
+      if (repoDatabase != null) {
+        await SyncCapture.runPaused(repoDatabase, runRestore);
+      } else {
+        await runRestore();
+      }
+      await SyncResetHooks.notifyDataReplaced();
     } catch (error) {
       failure = error;
       rethrow;
@@ -3698,6 +3771,7 @@ class DataSync {
           await database.customStatement(sql);
         }
       });
+      await SyncCapture.discard(database);
     } finally {
       await database.close();
     }

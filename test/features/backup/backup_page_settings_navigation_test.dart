@@ -445,10 +445,13 @@ void main() {
         business: business,
       );
 
-      await _openSettingsPage(tester, 'S3 Settings');
+      await _openSettingsPage(tester, 'S3 / OSS Compatible Storage');
 
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.widgetWithText(AppBar, 'S3 Settings'), findsOne);
+      expect(
+        find.widgetWithText(AppBar, 'S3 / OSS Compatible Storage'),
+        findsOne,
+      );
       expect(find.text('Endpoint'), findsOneWidget);
       expect(find.text('User-Agent'), findsOneWidget);
 
@@ -460,14 +463,20 @@ void main() {
       try {
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(AppBar, 'S3 Settings'), findsOne);
+        expect(
+          find.widgetWithText(AppBar, 'S3 / OSS Compatible Storage'),
+          findsOne,
+        );
         expect(tester.testTextInput.hasAnyClients, isFalse);
       } finally {
         gate.complete();
       }
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(AppBar, 'S3 Settings'), findsNothing);
+      expect(
+        find.widgetWithText(AppBar, 'S3 / OSS Compatible Storage'),
+        findsNothing,
+      );
       expect(settings.s3Config.endpoint, 'https://s3.example.com');
       expect(settings.s3Config.userAgent, 'KelivoS3/1.0');
     });
@@ -492,10 +501,14 @@ void main() {
       expect(find.text('Backup Reminder'), findsOneWidget);
       expect(find.text('Local Backup'), findsOneWidget);
       expect(find.text('WebDAV Server Settings'), findsOneWidget);
-      expect(find.text('S3 Settings'), findsOneWidget);
+      expect(find.text('S3 / OSS Compatible Storage'), findsOneWidget);
       _expectAbove(tester, 'Local Backup', 'Backup Reminder');
       _expectAbove(tester, 'Local Backup', 'WebDAV Server Settings');
-      _expectAbove(tester, 'WebDAV Server Settings', 'S3 Settings');
+      _expectAbove(
+        tester,
+        'WebDAV Server Settings',
+        'S3 / OSS Compatible Storage',
+      );
     });
   });
 }

@@ -34,5 +34,18 @@ void main() {
       BackupActivity.begin();
       expect(BackupActivity.isActive, isTrue);
     });
+
+    test('sync cannot start while a backup task is active', () {
+      BackupActivity.begin();
+      expect(BackupActivity.beginSync(), isFalse);
+      expect(BackupActivity.syncActive, isFalse);
+      BackupActivity.end();
+      expect(BackupActivity.beginSync(), isTrue);
+      expect(BackupActivity.syncActive, isTrue);
+      expect(BackupActivity.anyActive, isTrue);
+      BackupActivity.endSync();
+      expect(BackupActivity.syncActive, isFalse);
+      expect(BackupActivity.anyActive, isFalse);
+    });
   });
 }

@@ -73,6 +73,25 @@ void main() {
           as int;
 
   test(
+    'validation ignores runtime sync capture triggers on the state table',
+    () async {
+      final file = await createDatabase();
+      final raw = open(file);
+      expect(() => GenUiDerivedSchema.validate(raw), returnsNormally);
+      raw.execute(
+        'CREATE TRIGGER sync_capture_gen_ui_surface_state_rows_insert '
+        'AFTER INSERT ON gen_ui_surface_state_rows BEGIN SELECT 1; END;',
+      );
+      expect(() => GenUiDerivedSchema.validate(raw), returnsNormally);
+      raw.execute(
+        'CREATE TRIGGER unexpected_gen_ui_trigger '
+        'AFTER UPDATE ON gen_ui_surface_state_rows BEGIN SELECT 1; END;',
+      );
+      expect(() => GenUiDerivedSchema.validate(raw), throwsStateError);
+    },
+  );
+
+  test(
     'export preserves state and makes FTS removable by the frozen reader',
     () async {
       final sourceFile = await createDatabase();

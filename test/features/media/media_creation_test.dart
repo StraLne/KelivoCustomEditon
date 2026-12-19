@@ -2151,7 +2151,7 @@ void main() {
         tester,
         desktop: true,
         count: 1,
-        locale: const Locale('tr'),
+        locale: const Locale('zh'),
       );
       await tester.runAsync(() => media.setTopicView(CreationTopicView.list));
       await tester.pumpAndSettle();

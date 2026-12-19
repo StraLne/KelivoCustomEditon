@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'app_database.dart';
+import '../models/backup.dart' show S3Config;
 import '../models/backup_encryption_algorithm.dart';
 import '../models/backup_scope.dart';
 import 'backup_content_filter.dart';
@@ -35,6 +36,7 @@ final class BackupPortability {
     'environment_rootfs_selection_v1',
     'environment_proot_options_v1',
     'environment_native_shell_path_v1',
+    'sync_config_v1',
   };
 
   static bool _isLinked(BusinessEntityValue row) =>
@@ -59,11 +61,15 @@ final class BackupPortability {
       for (final row in source.entities[BusinessEntityKind.assistant]!)
         _withoutLinkedDefault(row, linkedIds),
     ];
-    return BusinessSnapshot(
-      entities: entities,
-      preferences: {...source.preferences}
-        ..removeWhere((key, _) => devicePreferenceKeys.contains(key)),
-    );
+    final preferences = {...source.preferences}
+      ..removeWhere((key, _) => devicePreferenceKeys.contains(key));
+    if (preferences.containsKey('s3_config_v1')) {
+      final scrubbed = S3Config.scrubStoredCredentials(
+        preferences['s3_config_v1'],
+      );
+      if (scrubbed != null) preferences['s3_config_v1'] = scrubbed;
+    }
+    return BusinessSnapshot(entities: entities, preferences: preferences);
   }
 
   static BusinessEntityValue _withoutLinkedDefault(

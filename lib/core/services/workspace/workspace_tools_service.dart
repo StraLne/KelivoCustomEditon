@@ -30,6 +30,7 @@ import 'tool_run_registry.dart';
 import 'workspace_paths.dart';
 import 'workspace_runtime.dart';
 import 'desktop_shell.dart';
+import 'workspace_activity.dart';
 import 'workspace_tool_context.dart';
 import 'workspace_tool_metadata.dart';
 
@@ -797,30 +798,35 @@ class WorkspaceToolsService {
       unregisterCancellation = cancellation?.onCancel(() {
         unawaited(runtime.cancel(runtimeRunId));
       });
-      await for (final event in runtime.run(
-        CommandRequest(
-          runId: runtimeRunId,
-          isCancelled: cancellation?.isCancelled,
-          command: command,
-          shell: ctx.runtimeStatus?.shell,
-          cwd: cwd,
-          timeout: Duration(seconds: timeoutSeconds),
-          env: env,
-          mounts: ctx.paths.mounts,
-        ),
-      )) {
-        switch (event) {
-          case CommandStarted():
-            break;
-          case CommandOutput(:final kind, :final bytes):
-            if (kind == OutputStreamKind.stdout) {
-              run.appendStdout(bytes);
-            } else {
-              run.appendStderr(bytes);
-            }
-          case CommandExited():
-            exited = event;
+      WorkspaceActivity.begin(ctx.paths.workspaceHostRoot);
+      try {
+        await for (final event in runtime.run(
+          CommandRequest(
+            runId: runtimeRunId,
+            isCancelled: cancellation?.isCancelled,
+            command: command,
+            shell: ctx.runtimeStatus?.shell,
+            cwd: cwd,
+            timeout: Duration(seconds: timeoutSeconds),
+            env: env,
+            mounts: ctx.paths.mounts,
+          ),
+        )) {
+          switch (event) {
+            case CommandStarted():
+              break;
+            case CommandOutput(:final kind, :final bytes):
+              if (kind == OutputStreamKind.stdout) {
+                run.appendStdout(bytes);
+              } else {
+                run.appendStderr(bytes);
+              }
+            case CommandExited():
+              exited = event;
+          }
         }
+      } finally {
+        WorkspaceActivity.end(ctx.paths.workspaceHostRoot);
       }
     } catch (e) {
       executionError = e;

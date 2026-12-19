@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart'
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../core/providers/sync_provider.dart';
 import '../core/services/app_exit_flush.dart';
 import '../l10n/app_localizations.dart';
 
@@ -146,6 +147,7 @@ class DesktopTrayController with TrayListener, WindowListener {
       await windowManager.show();
       await windowManager.focus();
     } catch (_) {}
+    SyncProvider.notifyDesktopActivated();
   }
 
   Future<void> _exitApp() async {

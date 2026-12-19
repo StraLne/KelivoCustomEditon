@@ -4,6 +4,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/database/business_settings_router.dart';
+import '../core/providers/sync_provider.dart';
 import '../core/services/linux_window_service.dart';
 import 'window_size_manager.dart';
 import 'windows_window_geometry.dart';
@@ -225,6 +226,7 @@ class DesktopWindowController with WindowListener {
 
   @override
   void onWindowFocus() {
+    SyncProvider.notifyDesktopActivated();
     _updateWindowPin().ignore();
     if (_restoring) {
       _focusedWhileRestoring = true;
@@ -334,6 +336,7 @@ class DesktopWindowController with WindowListener {
 
   @override
   void onWindowRestore() {
+    SyncProvider.notifyDesktopActivated();
     _updateWindowPin().ignore();
     if (_isWindows) _scheduleWindowsSave();
   }

@@ -78,16 +78,6 @@ AttachmentReferenceReader _waitForGalleryScan(String started, String release) =>
     };
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test(
-    'Russian image removal confirmations show the actual counts ending in one',
-    () {
-      final labels = lookupAppLocalizations(const Locale('ru'));
-      final summary = labels.storageImagesConfirmRemoval(21, 31);
-      expect(summary, contains('21'));
-      expect(summary, contains('31'));
-      expect(labels.storageImagesKeptCount(41), contains('41'));
-    },
-  );
   testWidgets('All remains selectable after an image type lookup fails', (
     tester,
   ) async {

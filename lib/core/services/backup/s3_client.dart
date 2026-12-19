@@ -15,6 +15,11 @@ import 'backup_task_progress.dart';
 class S3BackupClient {
   const S3BackupClient({this.partials = const BackupPartials(null)});
   final BackupPartials partials;
+
+  // Sync and non-cancellable requests reuse connections (TLS handshake per
+  // small file dominated upload time). Cancellable backup uploads keep their
+  // own client so closing it aborts only that request.
+  static final http.Client _sharedClient = http.Client();
   static const String _manifestObjectName = '.kelivo_backups_manifest.json';
 
   static List<String> _normalizedBasePathSegments(Uri base, S3Config cfg) {
@@ -211,6 +216,11 @@ class S3BackupClient {
     return names.join(';');
   }
 
+  static String _signingService(S3Config cfg) {
+    final service = cfg.signingService.trim();
+    return service.isEmpty ? 's3' : service;
+  }
+
   static String _hostHeader(Uri uri) {
     if (!uri.hasPort) return uri.host;
     final port = uri.port;
@@ -284,7 +294,8 @@ class S3BackupClient {
       payloadHash,
     ].join('\n');
     final canonicalRequestHash = _hashHex(utf8.encode(canonicalRequest));
-    final scope = '$dateStamp/${cfg.region.trim()}/s3/aws4_request';
+    final scope =
+        '$dateStamp/${cfg.region.trim()}/${_signingService(cfg)}/aws4_request';
     final sts = _stringToSign(
       amzDate: amzDate,
       credentialScope: scope,
@@ -294,7 +305,7 @@ class S3BackupClient {
       secretAccessKey: cfg.secretAccessKey,
       dateStamp: dateStamp,
       region: cfg.region.trim(),
-      service: 's3',
+      service: _signingService(cfg),
       stringToSign: sts,
     );
     final auth =
@@ -306,7 +317,8 @@ class S3BackupClient {
       req.bodyBytes = Uint8List.fromList(payload);
     }
 
-    final client = http.Client();
+    final ownsClient = cancelToken != null;
+    final client = ownsClient ? http.Client() : _sharedClient;
     StreamSubscription<void>? cancelSub;
     try {
       cancelSub = cancelToken?.whenCancelled.asStream().listen((_) {
@@ -329,7 +341,7 @@ class S3BackupClient {
       rethrow;
     } finally {
       await cancelSub?.cancel();
-      client.close();
+      if (ownsClient) client.close();
     }
   }
 
@@ -381,7 +393,8 @@ class S3BackupClient {
       payloadHash,
     ].join('\n');
     final canonicalRequestHash = _hashHex(utf8.encode(canonicalRequest));
-    final scope = '$dateStamp/${cfg.region.trim()}/s3/aws4_request';
+    final scope =
+        '$dateStamp/${cfg.region.trim()}/${_signingService(cfg)}/aws4_request';
     final sts = _stringToSign(
       amzDate: amzDate,
       credentialScope: scope,
@@ -391,7 +404,7 @@ class S3BackupClient {
       secretAccessKey: cfg.secretAccessKey,
       dateStamp: dateStamp,
       region: cfg.region.trim(),
-      service: 's3',
+      service: _signingService(cfg),
       stringToSign: sts,
     );
     final auth =
@@ -413,7 +426,8 @@ class S3BackupClient {
           ..contentLength = fileLen
           ..headers.addAll({...reqHeaders, 'Authorization': auth});
 
-    final client = http.Client();
+    final ownsClient = cancelToken != null;
+    final client = ownsClient ? http.Client() : _sharedClient;
     StreamSubscription<void>? cancelSub;
     try {
       cancelSub = cancelToken?.whenCancelled.asStream().listen((_) {
@@ -431,7 +445,7 @@ class S3BackupClient {
       rethrow;
     } finally {
       await cancelSub?.cancel();
-      client.close();
+      if (ownsClient) client.close();
     }
   }
 
@@ -474,7 +488,8 @@ class S3BackupClient {
       payloadHash,
     ].join('\n');
     final canonicalRequestHash = _hashHex(utf8.encode(canonicalRequest));
-    final scope = '$dateStamp/${cfg.region.trim()}/s3/aws4_request';
+    final scope =
+        '$dateStamp/${cfg.region.trim()}/${_signingService(cfg)}/aws4_request';
     final sts = _stringToSign(
       amzDate: amzDate,
       credentialScope: scope,
@@ -484,7 +499,7 @@ class S3BackupClient {
       secretAccessKey: cfg.secretAccessKey,
       dateStamp: dateStamp,
       region: cfg.region.trim(),
-      service: 's3',
+      service: _signingService(cfg),
       stringToSign: sts,
     );
     final auth =
@@ -493,7 +508,8 @@ class S3BackupClient {
     final req = http.Request('GET', uri);
     req.headers.addAll({...reqHeaders, 'Authorization': auth});
 
-    final client = http.Client();
+    final ownsClient = cancelToken != null;
+    final client = ownsClient ? http.Client() : _sharedClient;
     StreamSubscription<void>? cancelSub;
     try {
       cancelSub = cancelToken?.whenCancelled.asStream().listen((_) {
@@ -530,7 +546,7 @@ class S3BackupClient {
       rethrow;
     } finally {
       await cancelSub?.cancel();
-      client.close();
+      if (ownsClient) client.close();
     }
   }
 
@@ -887,6 +903,13 @@ class S3BackupClient {
 
   static void _validateConfigBasics(S3Config cfg) {
     if (cfg.endpoint.trim().isEmpty) throw Exception('S3 endpoint is required');
+    final endpointError = S3Config.endpointError(cfg.endpoint);
+    if (endpointError == 'https_required') {
+      throw Exception('S3 endpoint must use HTTPS');
+    }
+    if (endpointError == 'invalid_endpoint') {
+      throw Exception('Invalid S3 endpoint');
+    }
     if (cfg.region.trim().isEmpty) throw Exception('S3 region is required');
     if (cfg.bucket.trim().isEmpty) throw Exception('S3 bucket is required');
     if (cfg.accessKeyId.trim().isEmpty) {
@@ -1198,6 +1221,184 @@ class S3BackupClient {
     if (bucketError != null) throw bucketError;
     return const [];
   }
+
+  /// Writes a raw object without updating the backup manifest.
+  ///
+  /// Sync data lives under its own prefix and must not appear in the
+  /// user-visible backup list. Returns the response ETag when the server
+  /// provides one.
+  Future<String?> putRawObject(
+    S3Config cfg, {
+    required String key,
+    required List<int> bytes,
+    String contentType = 'application/octet-stream',
+    String? ifMatch,
+    bool ifNoneMatch = false,
+  }) async {
+    _validateConfigBasics(cfg);
+    final res = await _sendSigned(
+      cfg,
+      method: 'PUT',
+      uri: _buildObjectUri(cfg, key),
+      headers: <String, String>{
+        'content-type': contentType,
+        if (ifMatch != null) 'if-match': ifMatch,
+        if (ifNoneMatch) 'if-none-match': '*',
+      },
+      bodyBytes: bytes,
+    );
+    if (res.statusCode == 412) {
+      throw S3PreconditionFailedException(key);
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('S3 upload failed: ${_extractErrorMessage(res)}');
+    }
+    return res.headers['etag'];
+  }
+
+  /// Streams a file as a raw object using `UNSIGNED-PAYLOAD`.
+  ///
+  /// Sync file objects can be up to 50 MB; they must not be buffered in memory.
+  /// Like [putRawObject], this never touches the backup manifest.
+  Future<void> putRawFile(
+    S3Config cfg, {
+    required String key,
+    required File file,
+    String contentType = 'application/octet-stream',
+    BackupProgressSink? onProgress,
+    BackupCancelToken? cancelToken,
+  }) async {
+    _validateConfigBasics(cfg);
+    final res = await _sendSignedStreamedFile(
+      cfg,
+      method: 'PUT',
+      uri: _buildObjectUri(cfg, key),
+      bodyFile: file,
+      headers: <String, String>{'content-type': contentType},
+      onProgress: onProgress,
+      cancelToken: cancelToken,
+    );
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('S3 upload failed: ${_extractErrorMessage(res)}');
+    }
+  }
+
+  /// Reads a raw object. Returns null when the object does not exist.
+  Future<Uint8List?> getRawObject(S3Config cfg, {required String key}) async {
+    _validateConfigBasics(cfg);
+    final res = await _sendSigned(
+      cfg,
+      method: 'GET',
+      uri: _buildObjectUri(cfg, key),
+    );
+    if (res.statusCode == 200) return res.bodyBytes;
+    if (_isMissingObjectResponse(res)) return null;
+    throw Exception('S3 download failed: ${_extractErrorMessage(res)}');
+  }
+
+  /// Deletes a raw object without updating the backup manifest.
+  Future<void> deleteRawObject(S3Config cfg, {required String key}) async {
+    _validateConfigBasics(cfg);
+    final res = await _sendSigned(
+      cfg,
+      method: 'DELETE',
+      uri: _buildObjectUri(cfg, key),
+    );
+    if (_isMissingObjectResponse(res)) return;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('S3 delete failed: ${_extractErrorMessage(res)}');
+    }
+  }
+
+  /// Lists every raw object under [prefix], including non-backup extensions.
+  Future<List<S3RawObject>> listRawObjects(
+    S3Config cfg, {
+    required String prefix,
+    BackupCancelToken? cancelToken,
+  }) async {
+    _validateConfigBasics(cfg);
+    final items = <S3RawObject>[];
+    String? continuationToken;
+    do {
+      if (cancelToken?.isCancelled == true) {
+        throw const BackupCancelledException();
+      }
+      final res = await _sendSignedBucketListRequest(
+        cfg,
+        query: <String, String>{
+          'list-type': '2',
+          if (prefix.isNotEmpty) 'prefix': prefix,
+          'max-keys': '1000',
+          if (continuationToken != null)
+            'continuation-token': continuationToken,
+        },
+        cancelToken: cancelToken,
+      );
+      if (res.statusCode != 200) {
+        throw Exception('S3 list failed: ${_extractErrorMessage(res)}');
+      }
+
+      final doc = XmlDocument.parse(res.body);
+      for (final contents in doc.findAllElements('Contents', namespace: '*')) {
+        final key = contents.getElement('Key', namespace: '*')?.innerText ?? '';
+        if (key.trim().isEmpty) continue;
+        final size = int.tryParse(
+          (contents.getElement('Size', namespace: '*')?.innerText ?? '0')
+              .trim(),
+        );
+        final lastModified = _parseDateTime(
+          contents.getElement('LastModified', namespace: '*')?.innerText ?? '',
+        );
+        final etag = contents.getElement('ETag', namespace: '*')?.innerText;
+        items.add(
+          S3RawObject(
+            key: key,
+            size: size ?? 0,
+            lastModified: lastModified,
+            etag: etag,
+          ),
+        );
+      }
+
+      final isTruncated =
+          doc
+              .findAllElements('IsTruncated', namespace: '*')
+              .map((element) => element.innerText.trim().toLowerCase())
+              .firstWhere((value) => value.isNotEmpty, orElse: () => 'false') ==
+          'true';
+      final nextToken = doc
+          .findAllElements('NextContinuationToken', namespace: '*')
+          .map((element) => element.innerText.trim())
+          .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+      continuationToken = isTruncated && nextToken.isNotEmpty
+          ? nextToken
+          : null;
+    } while (continuationToken != null);
+    return items;
+  }
+}
+
+final class S3RawObject {
+  const S3RawObject({
+    required this.key,
+    required this.size,
+    this.lastModified,
+    this.etag,
+  });
+
+  final String key;
+  final int size;
+  final DateTime? lastModified;
+  final String? etag;
+}
+
+final class S3PreconditionFailedException implements Exception {
+  const S3PreconditionFailedException(this.key);
+
+  final String key;
+
+  @override
+  String toString() => 'S3PreconditionFailedException($key)';
 }
 
 final class _FileUploadRequest extends http.BaseRequest {

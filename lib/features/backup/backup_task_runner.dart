@@ -107,7 +107,7 @@ Future<void> exportLocalBackup(
   Future<void> Function()? onSaved,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  if (BackupActivity.isActive || BackupActivity.externalActive) {
+  if (BackupActivity.anyActive) {
     showAppSnackBar(
       context,
       message: l10n.localSnapshotBusyMessage,
@@ -192,7 +192,7 @@ Future<void> runExternalBackup(
   BackupDestination target,
 ) async {
   final auto = context.read<ExternalBackupAutoProvider>();
-  if (BackupActivity.isActive || auto.busy) {
+  if (BackupActivity.isActive || BackupActivity.syncActive || auto.busy) {
     showAppSnackBar(
       context,
       message: AppLocalizations.of(context)!.localSnapshotBusyMessage,

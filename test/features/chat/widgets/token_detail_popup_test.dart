@@ -1424,10 +1424,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TokenDetailPopup), findsNothing);
 
-      tester.platformDispatcher.localesTestValue = const [Locale('ko')];
-      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await tester.pumpAndSettle();
-      expect(find.text('3.2k 토큰'), findsOneWidget);
       await settings.setUseEnglishTokenFooter(true);
       await tester.pump();
       expect(find.text('3.2k tokens'), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'package:Kelivo/core/providers/external_backup_auto_provider.dart';
 import 'package:Kelivo/desktop/setting/hotkeys_pane.dart';
 import 'package:Kelivo/core/providers/hotkey_provider.dart';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:Kelivo/core/providers/backup_provider.dart';
@@ -8,6 +9,8 @@ import 'package:Kelivo/core/providers/backup_reminder_provider.dart';
 import 'package:Kelivo/core/providers/local_snapshot_provider.dart';
 import 'package:Kelivo/core/providers/s3_backup_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
+import 'package:Kelivo/core/providers/sync_provider.dart';
+import 'package:Kelivo/core/services/backup/s3_credential_store.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/desktop/setting/backup_pane.dart';
 import 'package:Kelivo/desktop/setting/network_proxy_pane.dart';
@@ -21,6 +24,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../support/business_test_harness.dart';
+
+final class _MemorySecureStore implements SecureKeyValueStore {
+  final Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _values.remove(key);
+  }
+}
 
 Future<SettingsProvider> _pumpPane(
   WidgetTester tester,
@@ -85,6 +105,20 @@ Future<SettingsProvider> _pumpPane(
             s3: ctx.read<S3BackupProvider>(),
             desktop: true,
           ),
+        ),
+        ChangeNotifierProvider<SyncProvider>(
+          create: (_) {
+            final secure = _MemorySecureStore();
+            final sync = SyncProvider(
+              db: business.database,
+              platform: 'windows',
+              appVersion: '1.3.10',
+              credentialStore: S3CredentialStore(secure),
+              changePollInterval: const Duration(hours: 1),
+            );
+            unawaited(sync.load());
+            return sync;
+          },
         ),
       ],
       child: MaterialApp(

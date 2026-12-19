@@ -33,7 +33,7 @@ void main() {
     store = ExtensionEntityStore(database);
     final prefs = BusinessPreferences(repository);
     for (final key in BackupPortability.devicePreferenceKeys) {
-      await prefs.setString(key, 'local-$key');
+      await repository.setPreference(key, 'local-$key');
     }
     await prefs.setString('environment_mirrors_v1', '{}');
     await store.upsert('workspace', 'managed', _workspace('managed'));
@@ -76,6 +76,48 @@ void main() {
       expect(await store.get('workspace', 'linked'), isNotNull);
     },
   );
+
+  test('portable settings strip legacy S3 credentials', () async {
+    final prefs = BusinessPreferences(repository);
+    await prefs.setString(
+      's3_config_v1',
+      jsonEncode({
+        'endpoint': 'https://oss-cn-chengdu.aliyuncs.com',
+        'bucket': 'bucket',
+        'accessKeyId': 'legacy-id',
+        'secretAccessKey': 'legacy-secret',
+        'sessionToken': 'legacy-token',
+        'pathStyle': false,
+      }),
+    );
+
+    final portableSnapshot = BackupPortability.portable(
+      await repository.readSnapshot(),
+    );
+    final portableS3 = portableSnapshot.preferences['s3_config_v1'] as String;
+    expect(portableS3, isNot(contains('legacy-id')));
+    expect(portableS3, isNot(contains('legacy-secret')));
+    expect(portableS3, isNot(contains('legacy-token')));
+    expect((jsonDecode(portableS3) as Map)['bucket'], 'bucket');
+
+    await BackupPortability.sanitizeDatabase(database);
+    final sanitizedS3 =
+        (await repository.readSnapshot()).preferences['s3_config_v1'] as String;
+    expect(sanitizedS3, isNot(contains('legacy-secret')));
+
+    final service = BusinessRestoreService(repository);
+    await service.merge({
+      's3_config_v1': jsonEncode({
+        'endpoint': 'https://s3.example',
+        'accessKeyId': 'incoming-id',
+        'secretAccessKey': 'incoming-secret',
+      }),
+    });
+    final restoredS3 =
+        (await repository.readSnapshot()).preferences['s3_config_v1'] as String;
+    expect(restoredS3, isNot(contains('incoming-id')));
+    expect(restoredS3, isNot(contains('incoming-secret')));
+  });
 
   for (final merge in [false, true]) {
     test(

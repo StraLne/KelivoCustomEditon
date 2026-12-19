@@ -33,6 +33,7 @@ import '../../features/backup/backup_restart_dialog.dart';
 import '../../features/backup/widgets/backup_reminder_helpers.dart';
 import '../../features/backup/widgets/backup_scope_tile.dart';
 import '../../features/backup/widgets/backup_encryption_tile.dart';
+import '../../features/backup/widgets/sync_settings_card.dart';
 import '../../features/backup/widgets/storage_migration_notice_button.dart';
 import '../../features/backup/pages/local_snapshots_page.dart';
 import '../../core/database/startup_failure_report.dart' show formatBytes;
@@ -53,11 +54,14 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
   Future<void> _saveServerEdit(Future<void> write) async {
     try {
       await write;
-    } on BackupSettingsSaveException {
+    } on BackupSettingsSaveException catch (error) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         showAppSnackBar(
           context,
-          message: AppLocalizations.of(context)!.backupPageSettingsSaveFailed,
+          message: error.reason == 's3_https_required'
+              ? l10n.backupPageS3HttpsRequired
+              : l10n.backupPageSettingsSaveFailed,
           type: NotificationType.error,
         );
       }
@@ -438,6 +442,22 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                         ],
                       ),
                     ),
+                    if (settings.s3CredentialMigrationFailed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          l10n.backupPageS3CredentialsMigrationFailed,
+                          style: TextStyle(fontSize: 12, color: cs.error),
+                        ),
+                      ),
+                    if (S3Config.endpointError(s3.endpoint) == 'https_required')
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          l10n.backupPageS3HttpsRequired,
+                          style: TextStyle(fontSize: 12, color: cs.error),
+                        ),
+                      ),
                     _ServerSettingField(
                       label: l10n.backupPageS3Endpoint,
                       value: s3.endpoint,
@@ -657,6 +677,8 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                   ],
                 ),
               ),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              SliverToBoxAdapter(child: SyncSettingsCard(destination: s3)),
             ],
           ),
         ),

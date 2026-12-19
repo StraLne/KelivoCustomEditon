@@ -63,9 +63,12 @@ import 'features/backup/external_backup_auto_scheduler.dart';
 import 'core/providers/external_backup_auto_provider.dart';
 import 'core/services/backup/backup_secure_password_store.dart';
 import 'core/services/backup/backup_partials.dart';
+import 'core/services/backup/s3_credential_store.dart';
 import 'core/services/memory/memory_pipeline.dart';
 import 'core/services/memory/memory_repository.dart';
 import 'core/providers/s3_backup_provider.dart';
+import 'core/providers/sync_provider.dart';
+import 'core/services/sync/sync_file_index.dart';
 import 'core/providers/backup_reminder_provider.dart';
 import 'core/providers/hotkey_provider.dart';
 import 'core/providers/workspace_provider.dart';
@@ -1016,6 +1019,9 @@ class MyApp extends StatelessWidget {
             final settings = SettingsProvider(
               businessPreferences,
               mediaOutputsSaved: mediaRunner.mediaOutputsSaved,
+              s3CredentialStore: const S3CredentialStore(
+                FlutterSecureKeyValueStore(),
+              ),
               backupPasswordStore: BackupSecurePasswordStore(
                 namespace: Platform.isWindows
                     ? businessPreferences.getString(
@@ -1033,6 +1039,50 @@ class MyApp extends StatelessWidget {
               ProviderOAuthService.instance.syncOutdatedModels(settings),
             );
             return settings;
+          },
+        ),
+        ChangeNotifierProvider(
+          create: (context) {
+            final sync = SyncProvider(
+              db: databaseLease.chatRepository.database,
+              platform: Platform.isAndroid
+                  ? 'android'
+                  : Platform.isWindows
+                  ? 'windows'
+                  : Platform.isIOS
+                  ? 'ios'
+                  : Platform.isMacOS
+                  ? 'macos'
+                  : 'linux',
+              credentialStore: const S3CredentialStore(
+                FlutterSecureKeyValueStore(),
+              ),
+              contentRoot: appDataDirectory,
+              baselineStore: FileSyncBaselineStore(
+                File('${appDataDirectory.path}/sync_files_baseline.json'),
+              ),
+              recycleBin: Directory('${appDataDirectory.path}/recycle_bin'),
+              conflictCopies: Directory(
+                '${appDataDirectory.path}/conflict_copies',
+              ),
+              windowsRules: Platform.isWindows,
+              onIncrementalEnabled: () async {
+                final settings = context.read<SettingsProvider>();
+                await settings.loaded;
+                if (settings.autoBackupEnabled) {
+                  await settings.setAutomaticBackup(false);
+                }
+              },
+              onApplied: (conversationIds) {
+                unawaited(
+                  chatService.reloadAfterExternalSync(
+                    conversationIds: conversationIds,
+                  ),
+                );
+              },
+            );
+            unawaited(sync.load().then((_) => sync.resumeIfEnabled()));
+            return sync;
           },
         ),
         ChangeNotifierProvider.value(value: mediaRunner),
@@ -1231,7 +1281,7 @@ class MyApp extends StatelessWidget {
               if (ChatActions.hasAnyActiveGeneration) {
                 return LocalSnapshotSkipReason.generating;
               }
-              if (BackupActivity.isActive ||
+              if (BackupActivity.anyActive ||
                   ctx.read<BackupProvider>().busy ||
                   ctx.read<S3BackupProvider>().busy) {
                 return LocalSnapshotSkipReason.busy;

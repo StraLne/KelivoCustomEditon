@@ -12,7 +12,7 @@ import '../support/business_test_harness.dart';
 void main() {
   for (final desktop in [false, true]) {
     testWidgets(
-      '${desktop ? 'desktop' : 'mobile'} can switch all new languages',
+      '${desktop ? 'desktop' : 'mobile'} can switch all supported languages',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = desktop
@@ -40,9 +40,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         for (final language in [
-          AppLanguage.russian,
-          AppLanguage.korean,
-          AppLanguage.turkish,
+          AppLanguage.simplifiedChinese,
+          AppLanguage.traditionalChinese,
+          AppLanguage.english,
         ]) {
           final current = await AppLocalizations.delegate.load(
             settings.appLocale,
@@ -67,18 +67,20 @@ void main() {
             find.text(localized.displaySettingsPageLanguageTitle),
             findsOneWidget,
           );
-          expect(localized.settingsPageTitle, isNot('Settings'));
+          if (language != AppLanguage.english) {
+            expect(localized.settingsPageTitle, isNot('Settings'));
+          }
           expect(tester.takeException(), isNull);
         }
       },
     );
   }
 
-  testWidgets('follow system resolves the three new locales', (tester) async {
+  testWidgets('follow system resolves the supported locales', (tester) async {
     for (final language in [
-      AppLanguage.russian,
-      AppLanguage.korean,
-      AppLanguage.turkish,
+      AppLanguage.simplifiedChinese,
+      AppLanguage.traditionalChinese,
+      AppLanguage.english,
     ]) {
       tester.platformDispatcher.localesTestValue = [language.locale];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -100,26 +102,4 @@ void main() {
       expect(resolved.languageCode, language.locale.languageCode);
     }
   });
-
-  test(
-    'Russian plural output preserves quantities and uses distinct forms',
-    () async {
-      final l10n = await AppLocalizations.delegate.load(const Locale('ru'));
-      for (final n in [0, 1, 2, 5, 11, 21, 22, 101]) {
-        expect(l10n.settingsSearchResultCount(n), contains('$n'));
-        expect(l10n.browserTabsCount(n), contains('$n'));
-      }
-      final one = l10n.settingsSearchResultCount(1).replaceAll('1', '');
-      final few = l10n.settingsSearchResultCount(2).replaceAll('2', '');
-      final many = l10n.settingsSearchResultCount(5).replaceAll('5', '');
-      expect({one, few, many}, hasLength(3));
-      expect(l10n.settingsSearchResultCount(21).replaceAll('21', ''), one);
-      expect(l10n.settingsSearchResultCount(22).replaceAll('22', ''), few);
-      expect(l10n.settingsSearchResultCount(11).replaceAll('11', ''), many);
-      expect(
-        l10n.compressionCarryPreview(101, 21, '800'),
-        contains('101 сообщение пользователя · 21 ответ'),
-      );
-    },
-  );
 }

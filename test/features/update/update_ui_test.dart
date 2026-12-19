@@ -333,7 +333,7 @@ void main() {
       final u = _Update(UpdateTarget.android)
         ..phase = UpdatePhase.ready
         ..openFailed = true;
-      await _pumpUpdate(t, u, desktop: false, locale: const Locale('ru'));
+      await _pumpUpdate(t, u, desktop: false, locale: const Locale('zh'));
       t.view.physicalSize = const Size(320, 432);
       t.platformDispatcher.textScaleFactorTestValue = 1.35;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);

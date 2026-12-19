@@ -9,6 +9,7 @@ import '../models/native_compaction.dart';
 import '../../l10n/app_language.dart';
 import '../models/compression_config.dart';
 import '../services/auth/provider_oauth_service.dart';
+import '../services/backup/s3_credential_store.dart';
 import '../models/mobile_background_settings.dart';
 import '../models/sidebar_layout.dart';
 import 'package:flutter/foundation.dart';
@@ -791,6 +792,9 @@ class SettingsProvider extends ChangeNotifier {
     this.onProviderModelsRetired,
     Stream<String>? mediaOutputsSaved,
     this.backupPasswordStore = const BackupSecurePasswordStore(),
+    this.s3CredentialStore = const S3CredentialStore(
+      FlutterSecureKeyValueStore(),
+    ),
   }) {
     _mediaBalanceSubscription = mediaOutputsSaved?.listen(
       refreshBalanceAfterReply,
@@ -802,6 +806,7 @@ class SettingsProvider extends ChangeNotifier {
 
   SettingsProvider._withoutLoad(this._preferences)
     : backupPasswordStore = const BackupSecurePasswordStore(),
+      s3CredentialStore = const S3CredentialStore(FlutterSecureKeyValueStore()),
       onProviderModelsRetired = null,
       _loaded = Future<void>.value();
 
@@ -833,6 +838,7 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> _load() async {
     final prefs = _preferences;
     await prefs.load();
+    await _loadS3Credentials(prefs);
     final localPreferences = await SharedPreferences.getInstance();
     await OllamaModelService.instance.ensureLoaded();
     await ModelListMetadataCache.instance.ensureLoaded();
@@ -2833,6 +2839,61 @@ class SettingsProvider extends ChangeNotifier {
   bool get savingWebDavConfig => _webDavWrites > 0;
   bool get savingS3Config => _s3Writes > 0;
 
+  final S3CredentialStore s3CredentialStore;
+  S3Credentials _s3Credentials = const S3Credentials();
+  bool _s3CredentialMigrationFailed = false;
+
+  /// Legacy `s3_config_v1` credentials could not be moved to secure storage;
+  /// the user must re-enter them.
+  bool get s3CredentialMigrationFailed => _s3CredentialMigrationFailed;
+
+  Future<void> _loadS3Credentials(BusinessPreferences prefs) async {
+    final legacy = S3Config.storedCredentialsFrom(
+      prefs.getString(_s3ConfigKey),
+    );
+    S3Credentials? stored;
+    var secureStoreError = false;
+    try {
+      stored = await s3CredentialStore.read();
+    } catch (_) {
+      secureStoreError = true;
+    }
+    if (legacy != null) {
+      final migrated = S3Credentials(
+        accessKeyId: legacy.accessKeyId,
+        secretAccessKey: legacy.secretAccessKey,
+        sessionToken: legacy.sessionToken,
+      );
+      var migratedToSecureStore = false;
+      if (!migrated.isEmpty) {
+        try {
+          await s3CredentialStore.write(migrated);
+          migratedToSecureStore = true;
+        } catch (_) {
+          secureStoreError = true;
+        }
+      } else {
+        migratedToSecureStore = true;
+      }
+      _s3CredentialMigrationFailed = !migratedToSecureStore;
+      _s3Credentials = migratedToSecureStore ? migrated : const S3Credentials();
+      final scrubbed = S3Config.scrubStoredCredentials(
+        prefs.getString(_s3ConfigKey),
+      );
+      if (scrubbed is String) {
+        try {
+          await prefs.setString(_s3ConfigKey, scrubbed);
+        } catch (_) {
+          if (migratedToSecureStore) _s3CredentialMigrationFailed = true;
+        }
+      }
+      return;
+    }
+    if (!secureStoreError) {
+      _s3Credentials = stored ?? const S3Credentials();
+    }
+  }
+
   // BusinessStartupGate loads these preferences before the first frame.
   ({WebDavConfig webDav, S3Config s3}) get backupConfigs {
     final webDav = WebDavConfig.fromPreference(
@@ -2840,9 +2901,14 @@ class SettingsProvider extends ChangeNotifier {
       onInvalidField: (field) =>
           _reportInvalidBackupField(_webDavConfigKey, field),
     );
-    final s3 = S3Config.fromPreference(
+    final s3Stored = S3Config.fromPreference(
       _preferences.get(_s3ConfigKey),
       onInvalidField: (field) => _reportInvalidBackupField(_s3ConfigKey, field),
+    );
+    final s3 = s3Stored.copyWith(
+      accessKeyId: _s3Credentials.accessKeyId,
+      secretAccessKey: _s3Credentials.secretAccessKey,
+      sessionToken: _s3Credentials.sessionToken,
     );
     if (setEquals(webDav.scope.excluded, s3.scope.excluded)) {
       return (webDav: webDav, s3: s3);
@@ -2886,17 +2952,51 @@ class SettingsProvider extends ChangeNotifier {
     final write = _preferences.runExclusiveMutation(() async {
       await _preferences.load();
       final current = backupConfigs;
-      await _preferences.setMany({
-        if (webDav != null)
-          _webDavConfigKey: webDav(current.webDav).toJsonString(),
-        if (s3 != null) _s3ConfigKey: s3(current.s3).toJsonString(),
-      });
+      final nextS3 = s3?.call(current.s3);
+      if (nextS3 != null &&
+          S3Config.endpointError(nextS3.endpoint) == 'https_required') {
+        throw const BackupSettingsSaveException('s3_https_required');
+      }
+      S3Credentials? nextCredentials;
+      if (nextS3 != null) {
+        nextCredentials = S3Credentials(
+          accessKeyId: nextS3.accessKeyId.trim(),
+          secretAccessKey: nextS3.secretAccessKey,
+          sessionToken: nextS3.sessionToken,
+        );
+      }
+      final credentialsChanged =
+          nextCredentials != null && nextCredentials != _s3Credentials;
+      if (credentialsChanged) {
+        await s3CredentialStore.write(nextCredentials);
+      }
+      try {
+        await _preferences.setMany({
+          if (webDav != null)
+            _webDavConfigKey: webDav(current.webDav).toJsonString(),
+          if (nextS3 != null) _s3ConfigKey: nextS3.toJsonString(),
+        });
+      } catch (_) {
+        if (credentialsChanged) {
+          try {
+            await s3CredentialStore.write(_s3Credentials);
+          } catch (_) {
+            // Best-effort rollback of the secure-storage entry.
+          }
+        }
+        rethrow;
+      }
+      if (nextCredentials != null) {
+        _s3Credentials = nextCredentials;
+        _s3CredentialMigrationFailed = false;
+      }
     });
     notifyListeners();
     try {
       await write;
+    } on BackupSettingsSaveException {
+      rethrow;
     } catch (_) {
-      // SQLite errors can contain the bound server credentials.
       throw const BackupSettingsSaveException();
     } finally {
       if (webDav != null) _webDavWrites--;

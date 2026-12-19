@@ -1,11 +1,31 @@
 import 'dart:convert';
 
 import 'package:Kelivo/core/models/backup.dart';
+import 'package:Kelivo/core/services/backup/s3_credential_store.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/business_test_harness.dart';
+
+final class _MemorySecureStore implements SecureKeyValueStore {
+  final Map<String, String> values = <String, String>{};
+  bool failWrites = false;
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (failWrites) throw StateError('secure storage unavailable');
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -145,7 +165,11 @@ void main() {
 
   test('queued server edits merge with the latest shared scope', () async {
     final business = await createBusinessTestHarness();
-    final settings = SettingsProvider(business.preferences);
+    final secure = _MemorySecureStore();
+    final settings = SettingsProvider(
+      business.preferences,
+      s3CredentialStore: S3CredentialStore(secure),
+    );
     await settings.loaded;
     const scope = BackupScope(excluded: {BackupCategory.files});
     await Future.wait([
@@ -165,8 +189,132 @@ void main() {
     expect(settings.webDavConfig.password, 'dav-password');
     expect(settings.s3Config.bucket, 'saved-bucket');
     expect(settings.s3Config.secretAccessKey, 's3-secret');
+    expect(
+      (await S3CredentialStore(secure).read())?.secretAccessKey,
+      's3-secret',
+    );
+    final storedS3 = await business.repository.getPreference('s3_config_v1');
+    expect(storedS3, isNot(contains('s3-secret')));
+    expect(storedS3, isNot(contains('secretAccessKey')));
     expect(settings.webDavConfig.scope.excluded, scope.excluded);
     expect(settings.s3Config.scope.excluded, scope.excluded);
+  });
+
+  test('migrates legacy S3 credentials into secure storage', () async {
+    final business = await createBusinessTestHarness(
+      initial: {
+        's3_config_v1': jsonEncode({
+          'endpoint': 'https://oss-cn-chengdu.aliyuncs.com',
+          'region': 'cn-chengdu',
+          'bucket': 'legacy-bucket',
+          'accessKeyId': 'legacy-id',
+          'secretAccessKey': 'legacy-secret',
+          'sessionToken': 'legacy-token',
+          'pathStyle': false,
+          'signingService': 'oss',
+        }),
+      },
+    );
+    final secure = _MemorySecureStore();
+    final credentials = S3CredentialStore(secure);
+    final settings = SettingsProvider(
+      business.preferences,
+      s3CredentialStore: credentials,
+    );
+    await settings.loaded;
+
+    expect(settings.s3CredentialMigrationFailed, isFalse);
+    final migrated = await credentials.read();
+    expect(migrated?.accessKeyId, 'legacy-id');
+    expect(migrated?.secretAccessKey, 'legacy-secret');
+    expect(migrated?.sessionToken, 'legacy-token');
+    expect(settings.s3Config.accessKeyId, 'legacy-id');
+    expect(settings.s3Config.secretAccessKey, 'legacy-secret');
+    expect(settings.s3Config.sessionToken, 'legacy-token');
+    expect(settings.s3Config.bucket, 'legacy-bucket');
+    expect(settings.s3Config.pathStyle, isFalse);
+    final stored = await business.repository.getPreference('s3_config_v1');
+    expect(stored, isNot(contains('legacy-id')));
+    expect(stored, isNot(contains('legacy-secret')));
+    expect(stored, isNot(contains('legacy-token')));
+    expect(stored, isNot(contains('secretAccessKey')));
+    expect((jsonDecode(stored as String) as Map)['bucket'], 'legacy-bucket');
+  });
+
+  test(
+    'reports a failed credential migration and strips stored secrets',
+    () async {
+      final business = await createBusinessTestHarness(
+        initial: {
+          's3_config_v1': jsonEncode({
+            'endpoint': 'https://s3.example',
+            'bucket': 'legacy-bucket',
+            'accessKeyId': 'legacy-id',
+            'secretAccessKey': 'legacy-secret',
+            'sessionToken': '',
+          }),
+        },
+      );
+      final secure = _MemorySecureStore()..failWrites = true;
+      final settings = SettingsProvider(
+        business.preferences,
+        s3CredentialStore: S3CredentialStore(secure),
+      );
+      await settings.loaded;
+
+      expect(settings.s3CredentialMigrationFailed, isTrue);
+      expect(settings.s3Config.accessKeyId, isEmpty);
+      expect(settings.s3Config.secretAccessKey, isEmpty);
+      expect(await S3CredentialStore(secure).read(), isNull);
+      final stored = await business.repository.getPreference('s3_config_v1');
+      expect(stored, isNot(contains('legacy-id')));
+      expect(stored, isNot(contains('legacy-secret')));
+      expect((jsonDecode(stored as String) as Map)['bucket'], 'legacy-bucket');
+    },
+  );
+
+  test('S3/OSS endpoints require HTTPS outside loopback', () {
+    expect(S3Config.endpointError(''), isNull);
+    expect(S3Config.endpointError('https://oss.example.com'), isNull);
+    expect(S3Config.endpointError('oss.example.com'), isNull);
+    expect(S3Config.endpointError('http://localhost:9000'), isNull);
+    expect(S3Config.endpointError('http://127.0.0.1:9000'), isNull);
+    expect(S3Config.endpointError('http://oss.example.com'), 'https_required');
+    expect(S3Config.endpointError('http://'), 'invalid_endpoint');
+  });
+
+  test('rejects saving a plain HTTP S3 endpoint', () async {
+    final business = await createBusinessTestHarness(
+      initial: {
+        's3_config_v1': const S3Config(
+          endpoint: 'https://oss.example.com',
+          bucket: 'bucket',
+        ).toJsonString(),
+      },
+    );
+    final settings = SettingsProvider(
+      business.preferences,
+      s3CredentialStore: S3CredentialStore(_MemorySecureStore()),
+    );
+    await settings.loaded;
+
+    await expectLater(
+      settings.updateS3Config(
+        (cfg) => cfg.copyWith(endpoint: 'http://oss.example.com'),
+      ),
+      throwsA(
+        isA<BackupSettingsSaveException>().having(
+          (error) => error.reason,
+          'reason',
+          's3_https_required',
+        ),
+      ),
+    );
+    expect(settings.s3Config.endpoint, 'https://oss.example.com');
+    expect(
+      await business.repository.getPreference('s3_config_v1'),
+      contains('https://oss.example.com'),
+    );
   });
 
   test(
